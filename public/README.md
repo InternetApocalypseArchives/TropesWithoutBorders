@@ -11,7 +11,7 @@ https://twb.ia2.lol/
 
 Read more about this project in the about page: https://twb.ia2.lol/about.html
 
-To support this project, consider [contributing to its Patreon](https://www.patreon.com/cw/IA2) where the only available tier is $1 a month.
+To support this project, consider [contributing to its Patreon](https://www.patreon.com/cw/IA2) where the only tier is $1 a month.
 
 Changelog:
 
