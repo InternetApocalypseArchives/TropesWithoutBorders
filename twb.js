@@ -1,0 +1,948 @@
+"use strict";
+
+const rulesContainer = document.getElementById("search-rules");
+const addRuleBtn = document.getElementById("add-rule");
+const searchBtn = document.getElementById("run-search");
+const status = document.getElementById("search-status");
+const resultsContainer = document.getElementById("search-results");
+
+const manifestURL = new URL("./json/manifest.json", document.baseURI);
+const DISPLAY_LIMIT = 50;
+const TAG_MAX_WORDS = 300;
+
+const AO3_WARNING_TERMS = new Set([
+    "creator chose not to use archive warnings",
+    "choose not to use archive warnings",
+    "no archive warnings apply",
+    "graphic depictions of violence",
+    "major character death",
+    "rape/non-con",
+    "underage",
+    "underage sex"
+]);
+
+
+let books = [];
+let ready = false;
+
+const STORAGE_PREFIX = "tropes-without-borders:v1:";
+const SAVED_SEARCHES_KEY = STORAGE_PREFIX + "saved-searches";
+const LAST_SEARCH_KEY = STORAGE_PREFIX + "last-search";
+
+const VALID_SEARCH_TYPES = new Set(["all", "any", "exact", "not"]);
+
+// Separate feedback so saving does not overwrite the results count.
+const savedSearchControls = document.createElement("details");
+
+savedSearchControls.className = "saved-search-controls";
+savedSearchControls.setAttribute("aria-label", "Saved searches");
+
+savedSearchControls.innerHTML = `
+    <summary>Saved searches</summary>
+
+    <div class="saved-search-content">
+        <button type="button" id="save-current-search">
+            Save this search
+        </button>
+
+        <label for="saved-search-select">
+            Choose a saved search
+        </label>
+
+        <select id="saved-search-select">
+            <option value="">Choose a saved search…</option>
+        </select>
+
+        <div class="saved-search-buttons">
+            <button type="button" id="load-saved-search" disabled>
+                Run
+            </button>
+
+            <button type="button" id="delete-saved-search" disabled>
+                Delete
+            </button>
+        </div>
+
+        <p class="saved-search-note">
+            Saved in this browser only. Clearing this site's
+            browser data removes saved searches.
+        </p>
+
+        <p id="saved-search-message" role="status"></p>
+    </div>
+`;
+
+// Two-column layout: search controls on the left,
+// saved searches in their own panel on the right.
+const searchLayout = document.createElement("div");
+searchLayout.className = "search-layout";
+
+const mainSearchControls = document.createElement("div");
+mainSearchControls.className = "main-search-controls";
+
+const searchActions = document.createElement("div");
+searchActions.className = "search-actions";
+
+// Shuffle and Reset belong with the current search.
+const shuffleResultsButton = document.createElement("button");
+shuffleResultsButton.type = "button";
+shuffleResultsButton.id = "shuffle-results";
+shuffleResultsButton.textContent = "Shuffle Results";
+
+shuffleResultsButton.disabled = true;
+
+const resetCurrentSearchButton = document.createElement("button");
+resetCurrentSearchButton.type = "button";
+resetCurrentSearchButton.id = "reset-search";
+resetCurrentSearchButton.textContent = "Reset";
+
+// Insert the layout where the search fields currently begin.
+rulesContainer.before(searchLayout);
+
+// Move the existing search fields and buttons into the left column.
+searchActions.append(
+    addRuleBtn,
+    searchBtn,
+    shuffleResultsButton,
+    resetCurrentSearchButton
+);
+
+mainSearchControls.append(rulesContainer, searchActions);
+
+// Keep the main search controls in the search layout.
+searchLayout.append(mainSearchControls);
+
+// Put saved searches immediately above the record-count message.
+status.before(savedSearchControls);
+
+
+const saveSearchBtn = document.getElementById("save-current-search");
+const shuffleBtn = document.getElementById("shuffle-results");
+const resetSearchBtn = document.getElementById("reset-search");
+
+shuffleBtn.hidden = true;
+resetSearchBtn.hidden = true;
+
+
+
+const savedSearchSelect = document.getElementById("saved-search-select");
+const loadSavedSearchBtn = document.getElementById("load-saved-search");
+const deleteSavedSearchBtn = document.getElementById("delete-saved-search");
+const savedSearchMessage = document.getElementById("saved-search-message");
+
+function readStoredJSON(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+    } catch (error) {
+        console.warn("Could not read browser storage:", error);
+        savedSearchMessage.textContent =
+            "Saved searches could not be read. Browser storage " +
+            "may be blocked or the stored data may be damaged.";
+        return fallback;
+    }
+}
+
+function writeStoredJSON(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (error) {
+        console.warn("Could not save to browser storage:", error);
+        savedSearchMessage.textContent =
+            "Could not save in this browser. Storage may be " +
+            "blocked or full. Searching will still work.";
+        return false;
+    }
+}
+
+// Keep only valid, nonempty rules from stored data.
+function validateRules(value) {
+    if (!Array.isArray(value)) return [];
+
+    return value
+        .filter(rule =>
+            rule &&
+            typeof rule === "object" &&
+            VALID_SEARCH_TYPES.has(rule.type) &&
+            typeof rule.query === "string"
+        )
+        .map(rule => ({
+            type: rule.type,
+            query: rule.query.trim()
+        }))
+        .filter(rule => rule.query);
+}
+
+// Preserve capitalization for restoring the visible controls.
+function getCurrentRules() {
+    return [...rulesContainer.querySelectorAll(".search-rule")]
+        .map(row => ({
+            type: row.querySelector(".search-type").value,
+            query: row.querySelector(".search-value").value.trim()
+        }))
+        .filter(rule => rule.query);
+}
+
+function restoreRules(rules) {
+    rulesContainer.replaceChildren();
+
+    for (const rule of rules) {
+        const row = addSearchRule();
+        row.querySelector(".search-type").value = rule.type;
+        row.querySelector(".search-value").value = rule.query;
+    }
+
+    if (!rules.length) {
+        addSearchRule();
+    }
+}
+
+const storedSearches = readStoredJSON(SAVED_SEARCHES_KEY, []);
+
+let savedSearches = Array.isArray(storedSearches)
+    ? storedSearches
+        .filter(search =>
+            search &&
+            typeof search.name === "string" &&
+            search.name.trim()
+        )
+        .map(search => ({
+            name: search.name.trim(),
+            rules: validateRules(search.rules)
+        }))
+        .filter(search => search.rules.length)
+    : [];
+
+function updateSavedSearchButtons() {
+    const hasSelection = savedSearchSelect.value !== "";
+    loadSavedSearchBtn.disabled = !ready || !hasSelection;
+    deleteSavedSearchBtn.disabled = !hasSelection;
+}
+
+function refreshSavedSearchMenu(selectedIndex = "") {
+    savedSearchSelect.replaceChildren();
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a saved search…";
+    savedSearchSelect.appendChild(placeholder);
+
+    savedSearches.forEach((search, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = search.name;
+        savedSearchSelect.appendChild(option);
+    });
+
+    savedSearchSelect.value = String(selectedIndex);
+    updateSavedSearchButtons();
+}
+
+function saveCurrentSearch() {
+    const rules = getCurrentRules();
+
+    if (!rules.length) {
+        savedSearchMessage.textContent =
+            "Enter at least one search term before saving.";
+        return;
+    }
+
+    const answer = window.prompt("Name this search:");
+    if (answer === null) return;
+
+    const name = answer.trim();
+
+    if (!name) {
+        savedSearchMessage.textContent =
+            "Please give the search a name.";
+        return;
+    }
+
+    const existingIndex = savedSearches.findIndex(search =>
+        search.name.toLowerCase() === name.toLowerCase()
+    );
+
+    if (
+        existingIndex !== -1 &&
+        !window.confirm(`Replace the saved search "${name}"?`)
+    ) {
+        return;
+    }
+
+    const nextSearches = [...savedSearches];
+    const search = { name, rules };
+    let selectedIndex;
+
+    if (existingIndex === -1) {
+        selectedIndex = nextSearches.length;
+        nextSearches.push(search);
+    } else {
+        selectedIndex = existingIndex;
+        nextSearches[existingIndex] = search;
+    }
+
+    if (!writeStoredJSON(SAVED_SEARCHES_KEY, nextSearches)) return;
+
+    savedSearches = nextSearches;
+    refreshSavedSearchMenu(selectedIndex);
+    savedSearchMessage.textContent = `Saved "${name}".`;
+}
+
+function loadSelectedSearch() {
+    if (!ready || savedSearchSelect.value === "") return;
+
+    const search = savedSearches[Number(savedSearchSelect.value)];
+    if (!search) return;
+
+    restoreRules(search.rules);
+    runSearch();
+
+    savedSearchMessage.textContent = `Loaded "${search.name}".`;
+}
+
+function deleteSelectedSearch() {
+    if (savedSearchSelect.value === "") return;
+
+    const index = Number(savedSearchSelect.value);
+    const search = savedSearches[index];
+    if (!search) return;
+
+    if (!window.confirm(`Delete the saved search "${search.name}"?`)) {
+        return;
+    }
+
+    const nextSearches = savedSearches.filter((_, i) => i !== index);
+
+    if (!writeStoredJSON(SAVED_SEARCHES_KEY, nextSearches)) return;
+
+    savedSearches = nextSearches;
+    refreshSavedSearchMenu();
+    savedSearchMessage.textContent = `Deleted "${search.name}".`;
+}
+
+function shuffleResults(matches) {
+    const shuffled = [...matches];
+
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [shuffled[i], shuffled[j]] =
+            [shuffled[j], shuffled[i]];
+    }
+
+    return shuffled;
+}
+
+// Convert strings, arrays, and missing fields into searchable text.
+function fieldText(value) {
+    if (value == null) return "";
+
+    if (Array.isArray(value)) {
+        return value.map(fieldText).join(" ");
+    }
+
+    if (typeof value === "object") {
+        return Object.values(value).map(fieldText).join(" ");
+    }
+
+    return String(value);
+}
+
+function prepareBook(book) {
+    const searchText = [
+        book.title,
+        book.authors,
+        book.tags,
+        book.comments,
+        book.publisher,
+        book.series,
+        book.author_sort,
+        book.identifiers?.url
+    ]
+        .map(fieldText)
+        .join(" ")
+        .toLowerCase();
+
+    return { ...book, searchText };
+}
+
+async function fetchJSON(url) {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+        throw new Error(
+            `Could not load ${url}: HTTP ${response.status}`
+        );
+    }
+
+    return response.json();
+}
+
+async function loadBooks() {
+    searchBtn.disabled = true;
+    status.textContent = "Loading catalog…";
+
+    try {
+        const manifest = await fetchJSON(manifestURL);
+      const filenames = manifest.chunks;
+      if (
+        !Array.isArray(filenames) ||
+        !filenames.every(name => typeof name === "string")
+      ) {
+        throw new Error(
+        'Expected the manifest to contain a "chunks" array of filenames.'
+    );
+}
+      
+        const loadedBooks = [];
+
+        // Load one file at a time to avoid downloading every chunk at once.
+        for (let i = 0; i < filenames.length; i++) {
+            status.textContent =
+                `Loading catalog file ${i + 1} of ${filenames.length}…`;
+
+            const fileURL = new URL(filenames[i], manifestURL);
+
+            // Keep catalog requests within this site's json directory.
+            const jsonDirectory = new URL("./", manifestURL);
+
+            if (
+                fileURL.origin !== jsonDirectory.origin ||
+                !fileURL.pathname.startsWith(jsonDirectory.pathname)
+            ) {
+                throw new Error(
+                    `Manifest filename is outside the json folder: ${filenames[i]}`
+                );
+            }
+
+            const data = await fetchJSON(fileURL);
+            const records = Array.isArray(data) ? data : data.books;
+
+            if (!Array.isArray(records)) {
+                throw new Error(
+                    `${filenames[i]} must contain an array ` +
+                    'or an object with a "books" array.'
+                );
+            }
+
+            for (const book of records) {
+                if (!book || typeof book !== "object" || Array.isArray(book)) {
+                    throw new Error(
+                        `Invalid record in ${filenames[i]}`
+                    );
+                }
+
+loadedBooks.push(
+    prepareBook({
+        ...book,
+        _sourceFile: filenames[i]
+    })
+);
+
+            }
+        }
+
+books = loadedBooks;
+ready = true;
+searchBtn.disabled = false;
+
+updateSavedSearchButtons();
+
+if (getCurrentRules().length > 0) {
+    runSearch();
+} else {
+    status.textContent =
+        `${books.length.toLocaleString()} records loaded. ` +
+        "Enter a search to begin.";
+}
+     
+    } catch (error) {
+        console.error(error);
+        status.textContent = `Catalog loading failed: ${error.message}`;
+    }
+}
+
+function addSearchRule() {
+    const row = document.createElement("div");
+    row.className = "search-rule";
+
+    row.innerHTML = `
+        <span class="rule-label">Search for</span>
+
+        <select class="search-type" aria-label="Search matching method">
+            <option value="all">All of these words</option>
+            <option value="any">Any of these words</option>
+            <option value="exact">This exact phrase</option>
+            <option value="not">Does not contain</option>
+        </select>
+
+        <input
+            type="text"
+            class="search-value"
+            placeholder="Enter a trope, ship, fandom, or author"
+            aria-label="Search text"
+        >
+
+        <button
+            type="button"
+            class="remove-rule"
+            aria-label="Remove this search field"
+        >×</button>
+    `;
+
+    row.querySelector(".remove-rule").addEventListener("click", () => {
+        // Keep at least one search row.
+        if (rulesContainer.children.length > 1) {
+            row.remove();
+        } else {
+            row.querySelector(".search-value").value = "";
+        }
+    });
+
+    row.querySelector(".search-value").addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            runSearch();
+        }
+    });
+
+    rulesContainer.appendChild(row);
+    return row;
+}
+
+function matchesRule(searchText, type, query) {
+    const words = query.split(/\s+/);
+
+    switch (type) {
+        case "all":
+            return words.every(word => searchText.includes(word));
+
+        case "any":
+            return words.some(word => searchText.includes(word));
+
+        case "exact":
+            return searchText.includes(query);
+
+        case "not":
+            return !searchText.includes(query);
+
+        default:
+            return true;
+    }
+}
+
+function resetSearch() {
+    shuffleBtn.hidden = true;
+    resetSearchBtn.hidden = true;
+  savedSearchControls.open = false;
+  
+  const rows = [...rulesContainer.querySelectorAll(".search-rule")];
+
+    rows.forEach((row, index) => {
+        // Clear the text and reset the matching method.
+        row.querySelector(".search-value").value = "";
+        row.querySelector(".search-type").value = "all";
+
+        // Keep only the first row.
+        if (index > 0) {
+            row.remove();
+        }
+    });
+
+    // Clear results and reset the saved-search selection.
+    resultsContainer.replaceChildren();
+    savedSearchSelect.value = "";
+    updateSavedSearchButtons();
+
+    shuffleBtn.disabled = true;
+    savedSearchMessage.textContent = "";
+
+    // Remove only the automatically remembered search.
+    // Named saved searches remain untouched.
+    try {
+        localStorage.removeItem(LAST_SEARCH_KEY);
+    } catch (error) {
+        console.warn("Could not clear the remembered search:", error);
+
+        savedSearchMessage.textContent =
+            "Search cleared, but browser storage could not be updated. " +
+            "Your previous search may return after refreshing.";
+    }
+
+    // Preserve loading/error messages if the catalog is not ready.
+    if (ready) {
+        status.textContent =
+            `${books.length.toLocaleString()} records loaded. ` +
+            "Enter a search to begin.";
+    }
+
+    rulesContainer.querySelector(".search-value").focus();
+}
+
+function runSearch() {
+    if (!ready) return;
+
+    const currentRules = getCurrentRules();
+
+    // Remember the last executed search for the next visit or refresh.
+    // An empty array also replaces an older remembered search.
+    writeStoredJSON(LAST_SEARCH_KEY, currentRules);
+
+    resultsContainer.replaceChildren();
+
+if (!currentRules.length) {
+    shuffleBtn.hidden = true;
+    resetSearchBtn.hidden = true;
+    shuffleBtn.disabled = true;
+    status.textContent = "Enter at least one search term.";
+    return;
+}
+
+// Show these controls after a nonempty search is submitted.
+shuffleBtn.hidden = false;
+resetSearchBtn.hidden = false;
+
+
+    const rules = currentRules.map(rule => ({
+        type: rule.type,
+        query: rule.query.toLowerCase()
+    }));
+
+    // Find every match before choosing which records to display.
+    const matchingBooks = books.filter(book =>
+        rules.every(rule =>
+            matchesRule(book.searchText, rule.type, rule.query)
+        )
+    );
+
+    const shuffledMatches = shuffleResults(matchingBooks);
+    const visibleMatches = shuffledMatches.slice(0, DISPLAY_LIMIT);
+
+    renderResults(visibleMatches);
+
+    shuffleBtn.disabled = matchingBooks.length < 2;
+
+    status.textContent =
+        `${matchingBooks.length.toLocaleString()} matching records. ` +
+        (
+            matchingBooks.length > DISPLAY_LIMIT
+                ? `Showing a random selection of ${DISPLAY_LIMIT}. ` 
+                : matchingBooks.length > 0
+                    ? "Showing all matches in random order."
+                    : "Try changing your search terms."
+        );
+}
+
+
+function highlightSearchTerms(element) {
+    const terms = [];
+
+    for (const row of rulesContainer.querySelectorAll(".search-rule")) {
+        const type = row.querySelector(".search-type").value;
+        const query = row.querySelector(".search-value").value.trim();
+
+        // Excluded terms should not be highlighted.
+        if (!query || type === "not") continue;
+
+        if (type === "exact") {
+            terms.push(query);
+        } else {
+            terms.push(...query.split(/\s+/));
+        }
+    }
+
+    const uniqueTerms = [...new Set(terms.map(term => term.toLowerCase()))]
+        .sort((a, b) => b.length - a.length);
+
+    if (!uniqueTerms.length) return;
+
+    // Escape special characters so search terms are treated literally.
+    const escapedTerms = uniqueTerms.map(term =>
+        term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    );
+
+    const pattern = new RegExp(escapedTerms.join("|"), "gi");
+    const text = element.textContent;
+    const fragment = document.createDocumentFragment();
+
+    let lastIndex = 0;
+
+    for (const match of text.matchAll(pattern)) {
+        fragment.appendChild(
+            document.createTextNode(text.slice(lastIndex, match.index))
+        );
+
+        const highlighted = document.createElement("strong");
+        highlighted.className = "search-match";
+        highlighted.textContent = match[0];
+        fragment.appendChild(highlighted);
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    fragment.appendChild(
+        document.createTextNode(text.slice(lastIndex))
+    );
+
+    element.replaceChildren(fragment);
+}
+
+function makeCorrectionLink(book) {
+    const issuePage =
+        "https://codeberg.org/IA2/Tropes_Without_Borders/issues/new";
+
+    const storyTitle = fieldText(book.title) || "Untitled";
+    const storyAuthor = fieldText(book.authors) || "Unknown author";
+    const workURL = fieldText(book.identifiers?.url)
+        .trim()
+        .replace(/^url:\s*/i, "");
+
+    const body = [
+        `Story: ${storyTitle}`,
+        `Cataloged author: ${storyAuthor}`,
+        `Work URL: ${workURL || "Not recorded"}`,
+        "",
+        "Catalog record details:",
+        `Source chunk (relative to json/): ${book._sourceFile || "Not recorded"}`,
+        `Catalog ID: ${book.id ?? "Not recorded"}`,
+        `Record UUID: ${book.uuid || "Not recorded"}`,
+        "",
+        "What needs updating?",
+        "- [ ] Author information changed / work orphaned",
+        "- [ ] Link no longer works",
+        "- [ ] Other incorrect information",
+        "",
+        "Please do not include private information; this report is public."
+    ].join("\n");
+
+    const params = new URLSearchParams({
+        title: `Catalog correction: ${storyTitle}`,
+        body
+    });
+
+    const link = document.createElement("a");
+
+    link.href = `${issuePage}?${params.toString()}`;
+    link.textContent = "Report outdated information";
+    link.className = "report-correction";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title =
+        "Opens a public Codeberg issue form; Codeberg account required.";
+
+    return link;
+}
+
+function limitWords(text, maxWords) {
+    const trimmedText = text.trim();
+
+    if (!trimmedText) return "";
+
+    // Find whitespace-separated words, excluding standalone tag separators.
+    const wordMatches = [...trimmedText.matchAll(/\S+/g)]
+        .filter(match => match[0] !== "·");
+
+    if (wordMatches.length <= maxWords) {
+        return trimmedText;
+    }
+
+    const lastWord = wordMatches[maxWords - 1];
+    const cutoff = lastWord.index + lastWord[0].length;
+
+    return trimmedText.slice(0, cutoff) + "…";
+}
+
+function renderResults(matches) {
+    const fragment = document.createDocumentFragment();
+
+    for (const book of matches) {
+      
+const card = document.createElement("article");
+card.className = "search-result";
+
+card.dataset.sourceFile = book._sourceFile || "";
+card.dataset.catalogId = String(book.id ?? "");
+card.dataset.recordUuid = book.uuid || "";
+
+
+        const title = document.createElement("h2");
+        title.textContent = fieldText(book.title) || "Untitled";
+
+        const author = document.createElement("p");
+        author.className = "result-authors";
+        author.textContent = fieldText(book.authors) || "Unknown author";
+
+// Keep each tag separate so we can match whole warning terms.
+const allTags = (
+    Array.isArray(book.tags)
+        ? book.tags
+        : [fieldText(book.tags)]
+)
+    .map(tag => fieldText(tag).trim())
+    .filter(Boolean);
+
+const warningTags = [];
+const regularTags = [];
+
+for (const tag of allTags) {
+    const normalizedTag = tag.toLowerCase();
+
+    if (AO3_WARNING_TERMS.has(normalizedTag)) {
+        warningTags.push(tag);
+    } else {
+        regularTags.push(tag);
+    }
+}
+
+// Reuse result-tags so warnings have the same font styling.
+const warnings = document.createElement("p");
+warnings.className = "result-tags result-warnings";
+
+warnings.textContent = warningTags.length
+    ? `Archive warnings: ${warningTags.join(" · ")}`
+    : "";
+
+// Apply the word limit only to the remaining tags.
+const tags = document.createElement("p");
+tags.className = "result-tags";
+
+const fullTagText = regularTags.join(" · ");
+tags.textContent = limitWords(fullTagText, TAG_MAX_WORDS);
+      
+      // ADDING SUMMARIES TO EACH STORY LISTING 
+// Calibre stores the summary in the comments field.
+// Convert any HTML formatting into readable plain text.
+      
+const summaryHTML = fieldText(book.comments);
+
+const summaryDocument = new DOMParser().parseFromString(
+    summaryHTML,
+    "text/html"
+);
+
+// Preserve basic paragraph and line breaks.
+summaryDocument.querySelectorAll("br").forEach(element => {
+    element.replaceWith("\n");
+});
+
+summaryDocument.querySelectorAll("p, div, li, blockquote").forEach(element => {
+    element.appendChild(document.createTextNode("\n\n"));
+});
+
+// Do not display script or stylesheet contents as summary text.
+summaryDocument.querySelectorAll("script, style").forEach(element => {
+    element.remove();
+});
+
+const summaryText = (summaryDocument.body.textContent || "")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+const summary = document.createElement("p");
+summary.className = "result-summary";
+summary.textContent = summaryText || "No summary available.";
+
+highlightSearchTerms(title);
+highlightSearchTerms(author);
+highlightSearchTerms(tags);
+
+if (summaryText) {
+    highlightSearchTerms(summary);
+}
+
+card.append(title, author, summary);
+
+// Only show the warnings paragraph when a warning term was found.
+if (warningTags.length) {
+    card.appendChild(warnings);
+}
+
+// Avoid an empty paragraph if there are no regular tags.
+if (fullTagText) {
+    card.appendChild(tags);
+}
+
+// Read this story's URL identifier.
+const rawURL = book.identifiers?.url;
+
+if (typeof rawURL === "string" && rawURL.trim()) {
+    // Also tolerate a value accidentally stored with a "url:" prefix.
+    const cleanedURL = rawURL.trim().replace(/^url:\s*/i, "");
+
+    try {
+        const storyURL = new URL(cleanedURL);
+
+        // Only create ordinary web links.
+        if (
+            storyURL.protocol === "https:" ||
+            storyURL.protocol === "http:"
+        ) {
+            const linkParagraph = document.createElement("p");
+            linkParagraph.className = "result-link";
+
+            const storyLink = document.createElement("a");
+            storyLink.href = storyURL.href;
+            storyLink.textContent = storyURL.href;
+
+            linkParagraph.appendChild(storyLink);
+            card.appendChild(linkParagraph);
+        }
+    } catch (error) {
+        console.warn(
+            "Could not create a story link:",
+            book.title,
+            rawURL
+        );      
+    }
+}
+
+const correctionParagraph = document.createElement("p");
+correctionParagraph.className = "result-correction";
+
+correctionParagraph.appendChild(makeCorrectionLink(book));
+card.appendChild(correctionParagraph);
+
+      
+    fragment.appendChild(card);
+    }
+    
+    resultsContainer.appendChild(fragment);
+}
+
+addRuleBtn.addEventListener("click", () => {
+    const row = addSearchRule();
+    row.querySelector(".search-value").focus();
+});
+
+searchBtn.addEventListener("click", runSearch);
+
+saveSearchBtn.addEventListener("click", saveCurrentSearch);
+
+resetSearchBtn.addEventListener("click", resetSearch);
+
+savedSearchSelect.addEventListener(
+    "change",
+    updateSavedSearchButtons
+);
+
+loadSavedSearchBtn.addEventListener("click", loadSelectedSearch);
+
+deleteSavedSearchBtn.addEventListener(
+    "click",
+    deleteSelectedSearch
+);
+
+// Reuse the current search rules but create a fresh random order.
+shuffleBtn.addEventListener("click", runSearch);
+
+refreshSavedSearchMenu();
+
+// Restore the last executed search before loading the catalog.
+const lastSearch = validateRules(
+    readStoredJSON(LAST_SEARCH_KEY, [])
+);
+
+restoreRules(lastSearch);
+loadBooks();

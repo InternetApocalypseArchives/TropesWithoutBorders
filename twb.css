@@ -1,0 +1,587 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 2rem;
+    background: #EAEAF0;
+    color: black;
+    font-family: system-ui, sans-serif;
+}
+
+p {
+  line-height: 1.4;
+  max-width: 900px;
+  margin: 0 auto 1.5rem;
+  }
+
+ul {
+  max-width: 900px;
+  margin: 0 auto 1.5rem;
+}
+
+h1 {
+    max-width: 900px;
+    margin: 0 auto 1.5rem;
+    font-size: clamp(1.25rem, 3vw, 1.8rem);
+}
+
+h2 {
+    max-width: 900px;
+    margin: 0 auto 1.5rem;
+    font-size: clamp(.75rem, 2vw, 1.3rem);
+}
+
+#advanced-search {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    background: #fafafa;
+    box-shadow:
+        0 0 0 4px rgb(255 255 255 / 40%),
+        0 12px 30px rgb(25 35 50 / 10%);
+}
+
+.search-rule {
+    display: grid;
+    grid-template-columns: 125px 220px minmax(0, 1fr) 46px;
+    align-items: first baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.rule-label {
+    color: black;
+}
+
+.search-type,
+.search-value,
+.remove-rule,
+.search-actions button {
+    min-height: 48px;
+    border: 1px solid #8f96a5;
+    border-radius: 13px;
+    background: white;
+    color: black;
+    font: inherit;
+}
+
+.search-type,
+.search-value {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+}
+
+.search-value::placeholder {
+    color: #8c94a3;
+}
+
+button {
+    cursor: pointer;
+}
+
+.remove-rule {
+    color: #555184;
+    font-size: 1.5rem;
+}
+
+.search-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.search-actions button {
+    padding: 0.65rem 1rem;
+}
+
+#run-search {
+    background: #555184;
+    border-color: #555184;
+    color: white;
+    font-weight: 700;
+}
+
+#run-search:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.search-help,
+#search-status {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+.search-help {
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid #d8dbe2;
+}
+
+#search-status {
+    margin-bottom: 0;
+}
+
+#search-results {
+    max-width: 900px;
+    margin: 1.5rem auto;
+}
+
+.search-result {
+    margin-bottom: 1rem;
+    padding: 1.25rem;
+    background: white;
+    border: 1px solid #d8dbe2;
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+}
+
+.search-result h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+}
+
+.result-authors,
+.result-tags {
+    margin: 0.5rem 0 0;
+    line-height: 1.5;
+}
+
+.result-tags {
+    color: black;
+    font-size: 0.875rem;
+}
+
+}
+
+:focus-visible {
+    outline: 3px solid #7771bd;
+    outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+    body {
+        padding: 1rem;
+    }
+
+    .search-rule {
+        grid-template-columns: minmax(0, 1fr) 46px;
+    }
+
+    .rule-label {
+        grid-column: 1 / -1;
+    }
+
+    .search-type {
+        grid-column: 1;
+    }
+
+    .remove-rule {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    .search-value {
+        grid-column: 1 / -1;
+    }
+}
+
+.result-link {
+    margin: 0.85rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.result-link a {
+    color: #51468f;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.result-link a:visited {
+    color: #754778;
+}
+
+.result-link a:hover {
+    color: #30265d;
+}
+
+.search-match {
+    font-weight: 800;
+    color: #30265d;
+  font-family: system-ui, sans-serif;
+}
+
+.saved-search-controls {
+    margin-block: 1rem;
+}
+
+.saved-search-actions,
+.saved-search-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 0.75rem;
+}
+
+.saved-search-picker select {
+    max-width: 100%;
+}
+
+.saved-search-note {
+    font-size: 0.9rem;
+}
+
+/* Main search buttons: their own full-width row. */
+.search-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+
+    width: 100%;
+    min-width: 0;
+    margin-block: 0.75rem;
+
+    /* Also span the full row if the parent uses CSS Grid. */
+    grid-column: 1 / -1;
+    flex: 0 0 100%;
+}
+
+/* Stop these buttons stretching to the height of nearby sections. */
+.search-actions > #add-rule,
+.search-actions > #run-search {
+    flex: 0 0 auto;
+    align-self: center;
+
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+}
+
+/* Saved-search controls occupy their own full-width section. */
+.saved-search-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+
+    width: 100%;
+    min-width: 0;
+    margin-block: 0.75rem;
+
+    grid-column: 1 / -1;
+    flex: 0 0 100%;
+}
+
+/* Save and Shuffle remain above the saved-search picker. */
+.saved-search-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+/* Last interactive row: saved searches, Run, and Delete. */
+.saved-search-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.saved-search-picker select {
+    flex: 0 1 20rem;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.65rem;
+}
+
+/* Keep all saved-search buttons at their natural height. */
+.saved-search-controls button {
+    flex: 0 0 auto;
+    align-self: center;
+
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+  
+  border: 1px solid #8f96a5;
+  border-radius: 13px;
+  background: white;
+  color: black;
+  font: inherit;
+}
+
+/* Browser-storage warning sits beneath the final button row. */
+.saved-search-note {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+#saved-search-message {
+    margin: 0;
+}
+
+/* Avoid an empty feedback paragraph creating extra space. */
+#saved-search-message:empty {
+    display: none;
+}
+
+/* Search area: main controls left, saved searches upper right. */
+.search-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+    gap: 1.5rem;
+    align-items: start;
+    margin-bottom: 1.5rem;
+}
+
+.main-search-controls {
+    min-width: 0;
+}
+
+.search-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
+/* Small utility row above the main search controls. */
+.search-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    min-width: 0;
+}
+
+.main-search-controls {
+    order: 2;
+    width: 100%;
+    min-width: 0;
+}
+
+.search-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
+/* Only a small label is visible until opened. */
+details.saved-search-controls {
+    order: 1;
+    align-self: flex-end;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #4b5563;
+    text-align: left;
+    font-size: 0.875rem;
+}
+
+details.saved-search-controls > summary {
+    width: auto;
+    margin: 0;
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+    list-style: revert;
+}
+
+details.saved-search-controls > summary:hover {
+    text-decoration: underline;
+}
+
+details.saved-search-controls > summary:focus-visible {
+    outline: 2px solid #7770b5;
+    outline-offset: 3px;
+}
+
+/* Compact panel, shown only when expanded. */
+.saved-search-content {
+    box-sizing: border-box;
+    max-width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.85rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #E5E5ED;
+    color: black;
+}
+
+.saved-search-content label {
+    display: block;
+    margin: 0.8rem 0 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 400;
+}
+
+/* Explicit sizing prevents oversized form controls. */
+.saved-search-content #saved-search-select {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 2.5rem;
+    min-height: 0;
+    max-height: 2.5rem;
+    margin: 0;
+    padding: 0.4rem;
+    border: 1px solid #b8bec8;
+    border-radius: 5px;
+    background-color: #fff;
+    color: black;
+    font: inherit;
+    line-height: normal;
+}
+
+.saved-search-content button {
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid #b8bec8;
+    border-radius: 5px;
+    background: #fff;
+    color: black;
+    font: inherit;
+    line-height: 1.4;
+}
+
+.saved-search-content button:disabled {
+    opacity: 0.5;
+}
+
+.saved-search-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.saved-search-content .saved-search-note {
+    margin: 0.8rem 0 0;
+    color: black;
+    font-size: .8rem;
+    line-height: 1.45;
+}
+
+.saved-search-content #saved-search-message {
+    margin: 0.6rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.saved-search-content #saved-search-message:empty {
+    display: none;
+}
+
+.result-correction {
+    margin: 0.65rem 0 0;
+}
+
+.report-correction {
+    font-size: 0.75rem;
+    color: #64748b;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
+.report-correction:hover,
+.report-correction:focus-visible {
+    color: #334155;
+}
+
+/* Use the full width instead of reserving a right-hand column. */
+.search-layout {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.main-search-controls {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Full-width, collapsible saved-search panel. */
+details.saved-search-controls {
+    position: static;
+    float: none;
+    display: block;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 1rem 0 0.75rem;
+    align-self: stretch;
+    justify-self: stretch;
+}
+
+details.saved-search-controls > summary {
+    cursor: pointer;
+}
+
+/* Let the contents and saved-search selector use the available width. */
+.saved-search-content {
+    min-width: 0;
+}
+
+#saved-search-select {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+#shuffle-results[hidden],
+#reset-search[hidden] {
+    display: none !important;
+}
+
+/* Archive warnings: same font size as tags, with a subtle callout. */
+.result-tags.result-warnings {
+    margin: 0.75rem 0;
+    padding: 0.6em 0.85em;
+
+    border: 1px solid currentColor;
+    border-left-width: 4px;
+
+    color: inherit;
+    background-color: transparent;
+
+    font-weight: 500;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
