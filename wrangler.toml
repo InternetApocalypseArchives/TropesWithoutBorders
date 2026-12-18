@@ -1,0 +1,11 @@
+name = "twbworks"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+
+[assets]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "twb-catalog"
+database_id = "PASTE-ID-FROM-wrangler-d1-create"
