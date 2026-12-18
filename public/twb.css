@@ -573,9 +573,6 @@ details.saved-search-controls > summary {
 /* Archive warnings: same font size as tags, with a subtle callout. */
 .result-tags.result-warnings {
     margin: 0.75rem 0;
-    padding: 0.6em 0.85em;
-
-    border: 1px solid currentColor;
     border-left-width: 4px;
 
     color: inherit;
