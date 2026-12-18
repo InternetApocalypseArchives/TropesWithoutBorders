@@ -8,8 +8,6 @@ const resultsContainer = document.getElementById("search-results");
 
 // Where the search API lives.
 // "" = same site (use this when the page is served by the Worker itself).
-// If the page is hosted elsewhere (e.g. Codeberg Pages), put the Worker's
-// address here, with no trailing slash:
 //   "https://twbworks.nene-linden.workers.dev"
 const API_BASE = "";
 
