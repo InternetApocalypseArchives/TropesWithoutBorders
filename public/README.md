@@ -13,6 +13,8 @@ Read more about this project in the about page: https://twb.ia2.lol/about.html
 
 Changelog:
 
+12/17 Since Cloudflare doesn't support pushes from Codeberg, regrettably I've sauntered back over to GitHub. Also discovered python scripts producing a lighter SQLite database of both the AO3 and FFnet archives I've got, than anything Calibre and its .db files were doing for me/this project, sooo yeah. Feelin' silly but omg how cool is it to kinda-launch?! 
+
 OKAY so even just the text-only metadata of this AO3 fanfiction archive is over 2 gigs. We're in too deep 
 now and we can't do JSON chunks; we need a SQLite database made of multiple calibre libraries. Moved DNS 
 stuff to CloudFlare. Noticed I can see what countries have pinged ia2.lol so I had to edit the 'About' page
