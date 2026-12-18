@@ -6,7 +6,13 @@ const searchBtn = document.getElementById("run-search");
 const status = document.getElementById("search-status");
 const resultsContainer = document.getElementById("search-results");
 
-const manifestURL = new URL("./json/manifest.json", document.baseURI);
+// Where the search API lives.
+// "" = same site (use this when the page is served by the Worker itself).
+// If the page is hosted elsewhere (e.g. Codeberg Pages), put the Worker's
+// address here, with no trailing slash:
+//   "https://twbworks.nene-linden.workers.dev"
+const API_BASE = "";
+
 const DISPLAY_LIMIT = 50;
 const TAG_MAX_WORDS = 300;
 
@@ -22,7 +28,6 @@ const AO3_WARNING_TERMS = new Set([
 ]);
 
 
-let books = [];
 let ready = false;
 
 const STORAGE_PREFIX = "tropes-without-borders:v1:";
@@ -321,19 +326,6 @@ function deleteSelectedSearch() {
     savedSearchMessage.textContent = `Deleted "${search.name}".`;
 }
 
-function shuffleResults(matches) {
-    const shuffled = [...matches];
-
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-
-        [shuffled[i], shuffled[j]] =
-            [shuffled[j], shuffled[i]];
-    }
-
-    return shuffled;
-}
-
 // Convert strings, arrays, and missing fields into searchable text.
 function fieldText(value) {
     if (value == null) return "";
@@ -349,117 +341,17 @@ function fieldText(value) {
     return String(value);
 }
 
-function prepareBook(book) {
-    const searchText = [
-        book.title,
-        book.authors,
-        book.tags,
-        book.comments,
-        book.publisher,
-        book.series,
-        book.author_sort,
-        book.identifiers?.url
-    ]
-        .map(fieldText)
-        .join(" ")
-        .toLowerCase();
+// The catalog now lives in a database behind /api/search,
+// so there is nothing to download up front.
+function loadBooks() {
+    ready = true;
+    searchBtn.disabled = false;
+    updateSavedSearchButtons();
 
-    return { ...book, searchText };
-}
-
-async function fetchJSON(url) {
-    const response = await fetch(url);
-
-    if (!response.ok) {
-        throw new Error(
-            `Could not load ${url}: HTTP ${response.status}`
-        );
-    }
-
-    return response.json();
-}
-
-async function loadBooks() {
-    searchBtn.disabled = true;
-    status.textContent = "Loading catalog…";
-
-    try {
-        const manifest = await fetchJSON(manifestURL);
-      const filenames = manifest.chunks;
-      if (
-        !Array.isArray(filenames) ||
-        !filenames.every(name => typeof name === "string")
-      ) {
-        throw new Error(
-        'Expected the manifest to contain a "chunks" array of filenames.'
-    );
-}
-      
-        const loadedBooks = [];
-
-        // Load one file at a time to avoid downloading every chunk at once.
-        for (let i = 0; i < filenames.length; i++) {
-            status.textContent =
-                `Loading catalog file ${i + 1} of ${filenames.length}…`;
-
-            const fileURL = new URL(filenames[i], manifestURL);
-
-            // Keep catalog requests within this site's json directory.
-            const jsonDirectory = new URL("./", manifestURL);
-
-            if (
-                fileURL.origin !== jsonDirectory.origin ||
-                !fileURL.pathname.startsWith(jsonDirectory.pathname)
-            ) {
-                throw new Error(
-                    `Manifest filename is outside the json folder: ${filenames[i]}`
-                );
-            }
-
-            const data = await fetchJSON(fileURL);
-            const records = Array.isArray(data) ? data : data.books;
-
-            if (!Array.isArray(records)) {
-                throw new Error(
-                    `${filenames[i]} must contain an array ` +
-                    'or an object with a "books" array.'
-                );
-            }
-
-            for (const book of records) {
-                if (!book || typeof book !== "object" || Array.isArray(book)) {
-                    throw new Error(
-                        `Invalid record in ${filenames[i]}`
-                    );
-                }
-
-loadedBooks.push(
-    prepareBook({
-        ...book,
-        _sourceFile: filenames[i]
-    })
-);
-
-            }
-        }
-
-books = loadedBooks;
-ready = true;
-searchBtn.disabled = false;
-
-updateSavedSearchButtons();
-
-if (getCurrentRules().length > 0) {
-    runSearch();
-} else {
-    status.textContent =
-        `${books.length.toLocaleString()} records loaded. ` +
-        "Enter a search to begin.";
-}
-     
-    } catch (error) {
-        console.error(error);
-        status.textContent = `Catalog loading failed: ${error.message}`;
+    if (getCurrentRules().length > 0) {
+        runSearch();
+    } else {
+        status.textContent = "Enter a search to begin.";
     }
 }
 
@@ -511,27 +403,6 @@ function addSearchRule() {
     return row;
 }
 
-function matchesRule(searchText, type, query) {
-    const words = query.split(/\s+/);
-
-    switch (type) {
-        case "all":
-            return words.every(word => searchText.includes(word));
-
-        case "any":
-            return words.some(word => searchText.includes(word));
-
-        case "exact":
-            return searchText.includes(query);
-
-        case "not":
-            return !searchText.includes(query);
-
-        default:
-            return true;
-    }
-}
-
 function resetSearch() {
     shuffleBtn.hidden = true;
     resetSearchBtn.hidden = true;
@@ -572,66 +443,77 @@ function resetSearch() {
 
     // Preserve loading/error messages if the catalog is not ready.
     if (ready) {
-        status.textContent =
-            `${books.length.toLocaleString()} records loaded. ` +
-            "Enter a search to begin.";
+        status.textContent = "Enter a search to begin.";
     }
 
     rulesContainer.querySelector(".search-value").focus();
 }
 
-function runSearch() {
+let searchCounter = 0;
+
+async function runSearch() {
     if (!ready) return;
 
     const currentRules = getCurrentRules();
 
     // Remember the last executed search for the next visit or refresh.
-    // An empty array also replaces an older remembered search.
     writeStoredJSON(LAST_SEARCH_KEY, currentRules);
 
     resultsContainer.replaceChildren();
 
-if (!currentRules.length) {
-    shuffleBtn.hidden = true;
-    resetSearchBtn.hidden = true;
-    shuffleBtn.disabled = true;
-    status.textContent = "Enter at least one search term.";
-    return;
-}
+    if (!currentRules.length) {
+        shuffleBtn.hidden = true;
+        resetSearchBtn.hidden = true;
+        shuffleBtn.disabled = true;
+        status.textContent = "Enter at least one search term.";
+        return;
+    }
 
-// Show these controls after a nonempty search is submitted.
-shuffleBtn.hidden = false;
-resetSearchBtn.hidden = false;
+    shuffleBtn.hidden = false;
+    resetSearchBtn.hidden = false;
 
+    // If searches overlap, only the newest one may update the page.
+    const thisSearch = ++searchCounter;
 
-    const rules = currentRules.map(rule => ({
-        type: rule.type,
-        query: rule.query.toLowerCase()
-    }));
+    searchBtn.disabled = true;
+    status.textContent = "Searching…";
 
-    // Find every match before choosing which records to display.
-    const matchingBooks = books.filter(book =>
-        rules.every(rule =>
-            matchesRule(book.searchText, rule.type, rule.query)
-        )
-    );
+    try {
+        const response = await fetch(`${API_BASE}/api/search`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                rules: currentRules,
+                limit: DISPLAY_LIMIT
+            })
+        });
 
-    const shuffledMatches = shuffleResults(matchingBooks);
-    const visibleMatches = shuffledMatches.slice(0, DISPLAY_LIMIT);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
 
-    renderResults(visibleMatches);
+        const data = await response.json();
+        if (thisSearch !== searchCounter) return;
 
-    shuffleBtn.disabled = matchingBooks.length < 2;
+        renderResults(data.books);
+        shuffleBtn.disabled = data.total < 2;
 
-    status.textContent =
-        `${matchingBooks.length.toLocaleString()} matching records. ` +
-        (
-            matchingBooks.length > DISPLAY_LIMIT
-                ? `Showing a random selection of ${DISPLAY_LIMIT}. ` 
-                : matchingBooks.length > 0
-                    ? "Showing all matches in random order."
-                    : "Try changing your search terms."
-        );
+        status.textContent =
+            `${data.total.toLocaleString()} matching records. ` +
+            (
+                data.total > DISPLAY_LIMIT
+                    ? `Showing a random selection of ${DISPLAY_LIMIT}. `
+                    : data.total > 0
+                        ? "Showing all matches in random order."
+                        : "Try changing your search terms."
+            );
+    } catch (error) {
+        if (thisSearch !== searchCounter) return;
+        console.error(error);
+        status.textContent = `Search failed: ${error.message}`;
+    } finally {
+        if (thisSearch === searchCounter) searchBtn.disabled = false;
+    }
 }
 
 
