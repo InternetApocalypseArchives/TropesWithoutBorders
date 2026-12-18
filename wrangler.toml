@@ -9,3 +9,7 @@ directory = "./public"
 binding = "DB"
 database_name = "twb-catalog"
 database_id = "dc02bf32-2119-4d1e-a1a5-ed9d240a9975"
+
+[[routes]]
+pattern = "twb.ia2.lol"
+custom_domain = true
