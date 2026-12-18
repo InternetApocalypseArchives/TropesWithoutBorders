@@ -580,11 +580,11 @@ function makeCorrectionLink(book) {
 
     const body = [
         `Story: ${storyTitle}`,
-        `Cataloged author: ${storyAuthor}`,
+        `Indexed author: ${storyAuthor}`,
         `Work URL: ${workURL || "Not recorded"}`,
         "",
-        "Catalog record details:",
-        `Catalog ID: ${book.id ?? "Not recorded"}`,
+        "Indexed record details:",
+        `Index ID: ${book.id ?? "Not recorded"}`,
         `Source record: ${book.uuid || "Not recorded"}`,
         "",
         "What needs updating?",
@@ -596,7 +596,7 @@ function makeCorrectionLink(book) {
     ].join("\n");
 
     const params = new URLSearchParams({
-        title: `Catalog correction: ${storyTitle}`,
+        title: `Index correction: ${storyTitle}`,
         body
     });
 
