@@ -19,6 +19,7 @@ p {
 ul {
   max-width: 900px;
   margin: 0 auto 1.5rem;
+    line-height: 1.4;
 }
 
 h1 {
