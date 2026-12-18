@@ -572,7 +572,7 @@ function highlightSearchTerms(element) {
 
 function makeCorrectionLink(book) {
     const issuePage =
-        "https://codeberg.org/IA2/Tropes_Without_Borders/issues/new";
+        "https://github.com/InternetApocalypseArchives/TropesWithoutBorders/issues/new";
 
     const storyTitle = fieldText(book.title) || "Untitled";
     const storyAuthor = fieldText(book.authors) || "Unknown author";
@@ -586,9 +586,8 @@ function makeCorrectionLink(book) {
         `Work URL: ${workURL || "Not recorded"}`,
         "",
         "Catalog record details:",
-        `Source chunk (relative to json/): ${book._sourceFile || "Not recorded"}`,
         `Catalog ID: ${book.id ?? "Not recorded"}`,
-        `Record UUID: ${book.uuid || "Not recorded"}`,
+        `Source record: ${book.uuid || "Not recorded"}`,
         "",
         "What needs updating?",
         "- [ ] Author information changed / work orphaned",
@@ -611,7 +610,7 @@ function makeCorrectionLink(book) {
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.title =
-        "Opens a public Codeberg issue form; Codeberg account required.";
+        "Opens a public GitHub issue form; GitHub account required.";
 
     return link;
 }
