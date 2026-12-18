@@ -15,7 +15,10 @@ To support this project, consider [contributing to its Patreon](https://www.patr
 
 Changelog:
 
-12/17 Since Cloudflare doesn't support pushes from Codeberg, regrettably I've sauntered back over to GitHub. Also discovered python scripts producing a lighter SQLite database of both the AO3 and FFnet archives I've got, than anything Calibre and its .db files were doing for me/this project, sooo yeah. Feelin' silly but omg how cool is it to kinda-launch?! 740k fics this month; stand by for next month 
+12/17 Since Cloudflare doesn't support pushes from Codeberg, regrettably I've sauntered back over to 
+GitHub. Also discovered python scripts producing a lighter SQLite database of both the AO3 and FFnet 
+archives I've got, than anything Calibre and its .db files were doing for me/this project, sooo yeah. 
+Feelin' silly but omg how cool is it to kinda-launch?! 740k fics this month; stand by for next month 
 for the next archive installment (will give me time to build out the front end).
 
 OKAY so even just the text-only metadata of this AO3 fanfiction archive is over 2 gigs. We're in too deep 
