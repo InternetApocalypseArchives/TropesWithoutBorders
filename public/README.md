@@ -11,6 +11,8 @@ https://twb.ia2.lol/
 
 Read more about this project in the about page: https://twb.ia2.lol/about.html
 
+To support this project, consider [contributing to its Patreon](https://www.patreon.com/cw/IA2) where the only available tier is $1 a month.
+
 Changelog:
 
 12/17 Since Cloudflare doesn't support pushes from Codeberg, regrettably I've sauntered back over to GitHub. Also discovered python scripts producing a lighter SQLite database of both the AO3 and FFnet archives I've got, than anything Calibre and its .db files were doing for me/this project, sooo yeah. Feelin' silly but omg how cool is it to kinda-launch?! 740k fics this month; stand by for next month 
