@@ -1,2 +1,41 @@
 # TropesWithoutBorders
 Search favorite tropes across your ships and/or fandoms at once. An independent fanfiction discoverability project.
+
+# Tropes Without Borders
+
+An independent AO3 discovery project by Internet Apocalypse Archives, aka IA2.lol. IA2.lol encourages the 
+archiving of born-digital materials in preparation for the internet apocalypse.
+
+November 2026. AO3 is down and it seems like a fantastic time to archive the archive in preparation for 
+the Internet apocalypse, and also to build this search tool for AO3.
+
+https://twb.ia2.lol/
+
+Read more about this project in the about page: https://twb.ia2.lol/about.html
+
+Changelog:
+
+OKAY so even just the text-only metadata of this AO3 fanfiction archive is over 2 gigs. We're in too deep 
+now and we can't do JSON chunks; we need a SQLite database made of multiple calibre libraries. Moved DNS 
+stuff to CloudFlare. Noticed I can see what countries have pinged ia2.lol so I had to edit the 'About' page
+to share there *are* trackers now. Maybe one day I'll self-host in my garage (my dream!) so I can again 
+claim no trackers or analytics :D - 12/13
+
+Downloaded the 2016 fanfiction.net archive via Tor (and am continuing to seed it); trying to figure out an
+import workflow. - 12/13
+
+An About page so I can format bullet points of the above content for screen readers. - done 11/27
+    
+Adding incomplete fanfics - nixed this idea on 11/27. It's already taking forever to import completed 
+fics & I'm warming up to the idea that this index will only include completed fics... 
+    
+Limit visibility of tag metadata past like 300 words - done 11/14.
+
+Adding a way to alert me a story's information needs to be updated - done 11/13/2026.
+
+Adding the fics' AO3 URLs to for access - done 11/11/2026.
+
+Save search URL capabilities - ugly but done 11/11/2026 // done-done 11/13/2026.
+
+Making new saved search loads a miscellaneous list of results every time for fun browsing/discovery
+- done 11/11/2026.
