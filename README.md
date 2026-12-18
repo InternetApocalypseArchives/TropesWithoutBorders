@@ -1,8 +1,6 @@
 # TropesWithoutBorders
 Search favorite tropes across your ships and/or fandoms at once. An independent fanfiction discoverability project.
 
-# Tropes Without Borders
-
 An independent AO3 discovery project by Internet Apocalypse Archives, aka IA2.lol. IA2.lol encourages the 
 archiving of born-digital materials in preparation for the internet apocalypse.
 
