@@ -135,12 +135,17 @@ filterRow.innerHTML = `
     </label>
 `;
 
-    <label class="filter-published">
-        Published
-        <input type="text" id="published-filter"
-               placeholder=">2020-01-01, <2023-12-31"
-               size="24" autocomplete="off">
-    </label>
+    <fieldset class="filter-range">
+        <legend>Published</legend>
+        <label>From <input type="date" id="published-from"></label>
+        <label>To <input type="date" id="published-to"></label>
+    </fieldset>
+
+    <fieldset class="filter-range">
+        <legend>Word count</legend>
+        <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
+        <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
+    </fieldset>
 
     <label class="filter-words">
         Words
@@ -153,25 +158,31 @@ mainSearchControls.prepend(filterRow);
 
 const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
 const publisherSelect = filterRow.querySelector("#publisher-filter");
-const publishedInput = filterRow.querySelector("#published-filter");
-const wordsInput = filterRow.querySelector("#words-filter");
+const publishedFromInput = filterRow.querySelector("#published-from");
+const publishedToInput = filterRow.querySelector("#published-to");
+const wordsMinInput = filterRow.querySelector("#words-min");
+const wordsMaxInput = filterRow.querySelector("#words-max");
 
 function getCurrentFilters() {
     return {
         excludeCrossovers: excludeCrossoversBox.checked,
         publisher: publisherSelect.value 
-        published: publishedInput.value.trim(),
-        words: wordsInput.value.trim()
-    };
+        publishedFrom: publishedFromInput.value,
+        publishedTo: publishedToInput.value,
+        wordsMin: wordsMinInput.value,
+        wordsMax: wordsMaxInput.value    };
 }
 
 function restoreFilters(filters) {
+    const text = v => (typeof v === "string" ? v : "");
     excludeCrossoversBox.checked = filters?.excludeCrossovers === true;
     publisherSelect.value = VALID_PUBLISHERS.has(filters?.publisher)
         ? filters.publisher
         : "all";
- publishedInput.value = typeof filters?.published === "string" ? filters.published : "";
-    wordsInput.value = typeof filters?.words === "string" ? filters.words : "";
+    publishedFromInput.value = text(filters?.publishedFrom);
+    publishedToInput.value = text(filters?.publishedTo);
+    wordsMinInput.value = text(filters?.wordsMin);
+    wordsMaxInput.value = text(filters?.wordsMax);
 }
 
 // Keep the main search controls in the search layout.
@@ -546,14 +557,16 @@ async function runSearch() {
         const response = await fetch(`${API_BASE}/api/search`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
+    body: JSON.stringify({
                 rules: currentRules,
                 excludeCrossovers: filters.excludeCrossovers,
                 publisher: filters.publisher,
-                published: filters.published,
-                words: filters.words,
+                publishedFrom: filters.publishedFrom,
+                publishedTo: filters.publishedTo,
+                wordsMin: filters.wordsMin,
+                wordsMax: filters.wordsMax,
                 limit: DISPLAY_LIMIT
-                    });
+            })
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
