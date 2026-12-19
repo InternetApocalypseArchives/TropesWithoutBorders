@@ -583,3 +583,11 @@ details.saved-search-controls > summary {
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
+
+.search-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
