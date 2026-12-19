@@ -47,6 +47,21 @@ function positiveMatch(rule) {
     return null;
 }
 
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const NUMBER_PATTERN = /^\d{1,9}$/;
+
+function addRange(clauses, params, min, max, expr, pattern, convert, label) {
+    for (const [value, op, name] of [[min, ">=", "from"], [max, "<=", "to"]]) {
+        if (value === undefined || value === null || value === "") continue;
+        const text = String(value).trim();
+        if (!pattern.test(text)) {
+            throw new Error(`Invalid ${label} (${name}): ${text}`);
+        }
+        clauses.push(`${expr} ${op} ?`);
+        params.push(convert(text));
+    }
+}
+
 function buildWhere(rules, filters) {
     const positives = [];
     const negatives = [];
@@ -89,6 +104,16 @@ function buildWhere(rules, filters) {
         params.push(`%${host}%`, `%${host}%`);
     }
 
+        const rangeClauses = [];
+    const rangeParams = [];
+    addRange(rangeClauses, rangeParams, filters.publishedFrom, filters.publishedTo,
+             "substr(s.published, 1, 10)", DATE_PATTERN, t => t, "published date");
+    addRange(rangeClauses, rangeParams, filters.wordsMin, filters.wordsMax,
+             "s.words", NUMBER_PATTERN, Number, "word count");
+
+    for (const clause of rangeClauses) where += ` AND ${clause}`;
+    params.push(...rangeParams);
+
     return { where, params };
 }
   
@@ -104,12 +129,21 @@ async function handleSearch(request, env) {
         .filter(r => r && VALID_TYPES.has(r.type) && typeof r.query === "string")
         .slice(0, MAX_RULES);
 
-    const filters = {
+      const filters = {
         excludeCrossovers: body.excludeCrossovers === true,
-        publisher: typeof body.publisher === "string" ? body.publisher : "all"
-    };
+        publisher: typeof body.publisher === "string" ? body.publisher : "all",
+        publishedFrom: body.publishedFrom,
+        publishedTo: body.publishedTo,
+        wordsMin: body.wordsMin,
+        wordsMax: body.wordsMax
+    };   
 
-    const built = buildWhere(rules, filters);
+    let built;
+    try {
+        built = buildWhere(rules, filters);
+    } catch (error) {
+        return Response.json({ error: error.message }, { status: 400 });
+    }    
     
     if (!built) return Response.json({ total: 0, books: [] });
 
