@@ -47,7 +47,7 @@ function positiveMatch(rule) {
     return null;
 }
 
-function buildWhere(rules) {
+function buildWhere(rules, filters) {
     const positives = [];
     const negatives = [];
 
@@ -72,14 +72,13 @@ function buildWhere(rules) {
         params.push(positives.join(" AND "));
     }
 
-    // Each "does not contain" rule removes matching stories.
+        // Each "does not contain" rule removes matching stories.
     for (const phrase of negatives) {
         where += " AND s.id NOT IN (SELECT rowid FROM search WHERE search MATCH ?)";
         params.push(phrase);
     }
 
-function buildWhere(rules, filters) {
-        // Optional filters from the page.
+    // Optional filters from the page.
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
     }
@@ -91,10 +90,8 @@ function buildWhere(rules, filters) {
     }
 
     return { where, params };
-    
-    return { where, params };
 }
-
+  
 async function handleSearch(request, env) {
     let body;
     try {
