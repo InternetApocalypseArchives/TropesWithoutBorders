@@ -15,6 +15,12 @@ To support this project, consider [contributing to its Patreon](https://www.patr
 
 Changelog:
 
+12/18 Patreon is now up for anyone who'd like to support this project! I also researched running a
+very slow CloudFlare worker to check for broken links over 18 months, and decided to backburner 
+that endeavor until the entire archive is indexed, around March or April 2027. In the meantime, 
+if you find a broken link, click "report outdated information." It'll make you sign into github
+but pls feel free to use a throwaway - something like https://throwaway.io/ or things like this.
+
 12/17 Since Cloudflare doesn't support pushes from Codeberg, regrettably I've sauntered back over to 
 GitHub. Also discovered python scripts producing a lighter SQLite database of both the AO3 and FFnet 
 archives I've got, than anything Calibre and its .db files were doing for me/this project, sooo yeah. 
