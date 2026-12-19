@@ -135,15 +135,33 @@ filterRow.innerHTML = `
     </label>
 `;
 
+    <label class="filter-published">
+        Published
+        <input type="text" id="published-filter"
+               placeholder=">2020-01-01, <2023-12-31"
+               size="24" autocomplete="off">
+    </label>
+
+    <label class="filter-words">
+        Words
+        <input type="text" id="words-filter"
+               placeholder=">10000, <15000"
+               size="16" autocomplete="off">
+    </label>
+
 mainSearchControls.prepend(filterRow);
 
 const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
 const publisherSelect = filterRow.querySelector("#publisher-filter");
+const publishedInput = filterRow.querySelector("#published-filter");
+const wordsInput = filterRow.querySelector("#words-filter");
 
 function getCurrentFilters() {
     return {
         excludeCrossovers: excludeCrossoversBox.checked,
-        publisher: publisherSelect.value
+        publisher: publisherSelect.value 
+        published: publishedInput.value.trim(),
+        words: wordsInput.value.trim()
     };
 }
 
@@ -152,6 +170,8 @@ function restoreFilters(filters) {
     publisherSelect.value = VALID_PUBLISHERS.has(filters?.publisher)
         ? filters.publisher
         : "all";
+ publishedInput.value = typeof filters?.published === "string" ? filters.published : "";
+    wordsInput.value = typeof filters?.words === "string" ? filters.words : "";
 }
 
 // Keep the main search controls in the search layout.
@@ -530,9 +550,10 @@ async function runSearch() {
                 rules: currentRules,
                 excludeCrossovers: filters.excludeCrossovers,
                 publisher: filters.publisher,
+                published: filters.published,
+                words: filters.words,
                 limit: DISPLAY_LIMIT
-                        })
-        });
+                    });
 
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
