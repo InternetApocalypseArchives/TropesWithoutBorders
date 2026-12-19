@@ -112,6 +112,48 @@ searchActions.append(
 
 mainSearchControls.append(rulesContainer, searchActions);
 
+// Filters that apply to the whole search (above the rule fields).
+const FILTERS_KEY = STORAGE_PREFIX + "filters";
+const VALID_PUBLISHERS = new Set(["all", "ao3", "ffnet"]);
+
+const filterRow = document.createElement("div");
+filterRow.className = "search-filters";
+
+filterRow.innerHTML = `
+    <label class="filter-crossovers">
+        <input type="checkbox" id="exclude-crossovers">
+        Exclude crossovers
+    </label>
+
+    <label class="filter-publisher">
+        Publisher
+        <select id="publisher-filter">
+            <option value="all">All</option>
+            <option value="ao3">AO3</option>
+            <option value="ffnet">FFnet</option>
+        </select>
+    </label>
+`;
+
+mainSearchControls.prepend(filterRow);
+
+const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
+const publisherSelect = filterRow.querySelector("#publisher-filter");
+
+function getCurrentFilters() {
+    return {
+        excludeCrossovers: excludeCrossoversBox.checked,
+        publisher: publisherSelect.value
+    };
+}
+
+function restoreFilters(filters) {
+    excludeCrossoversBox.checked = filters?.excludeCrossovers === true;
+    publisherSelect.value = VALID_PUBLISHERS.has(filters?.publisher)
+        ? filters.publisher
+        : "all";
+}
+
 // Keep the main search controls in the search layout.
 searchLayout.append(mainSearchControls);
 
@@ -404,7 +446,9 @@ function addSearchRule() {
 function resetSearch() {
     shuffleBtn.hidden = true;
     resetSearchBtn.hidden = true;
-  savedSearchControls.open = false;
+    savedSearchControls.open = false;
+    restoreFilters(null);
+    try { localStorage.removeItem(FILTERS_KEY); } catch (e) {}
   
   const rows = [...rulesContainer.querySelectorAll(".search-rule")];
 
@@ -456,6 +500,8 @@ async function runSearch() {
 
     // Remember the last executed search for the next visit or refresh.
     writeStoredJSON(LAST_SEARCH_KEY, currentRules);
+        const filters = getCurrentFilters();
+    writeStoredJSON(FILTERS_KEY, filters);
 
     resultsContainer.replaceChildren();
 
@@ -482,8 +528,10 @@ async function runSearch() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 rules: currentRules,
+                excludeCrossovers: filters.excludeCrossovers,
+                publisher: filters.publisher,
                 limit: DISPLAY_LIMIT
-            })
+                        })
         });
 
         if (!response.ok) {
@@ -823,5 +871,6 @@ const lastSearch = validateRules(
     readStoredJSON(LAST_SEARCH_KEY, [])
 );
 
+restoreFilters(readStoredJSON(FILTERS_KEY, null));
 restoreRules(lastSearch);
 loadBooks();
