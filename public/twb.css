@@ -591,3 +591,7 @@ details.saved-search-controls > summary {
     gap: 1rem;
     margin-bottom: 0.75rem;
 }
+
+.filter-range { border: 0; padding: 0; margin: 0; display: flex; gap: 0.5rem; align-items: center; }
+.filter-range legend { float: left; padding: 0; margin-right: 0.5rem; }
+.filter-range input[type="number"] { width: 7rem; }
