@@ -133,7 +133,6 @@ filterRow.innerHTML = `
             <option value="ffnet">FFnet</option>
         </select>
     </label>
-`;
 
     <fieldset class="filter-range">
         <legend>Published</legend>
@@ -146,13 +145,7 @@ filterRow.innerHTML = `
         <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
         <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
     </fieldset>
-
-    <label class="filter-words">
-        Words
-        <input type="text" id="words-filter"
-               placeholder=">10000, <15000"
-               size="16" autocomplete="off">
-    </label>
+`;
 
 mainSearchControls.prepend(filterRow);
 
@@ -166,7 +159,7 @@ const wordsMaxInput = filterRow.querySelector("#words-max");
 function getCurrentFilters() {
     return {
         excludeCrossovers: excludeCrossoversBox.checked,
-        publisher: publisherSelect.value 
+        publisher: publisherSelect.value, 
         publishedFrom: publishedFromInput.value,
         publishedTo: publishedToInput.value,
         wordsMin: wordsMinInput.value,
@@ -567,11 +560,16 @@ async function runSearch() {
                 wordsMax: filters.wordsMax,
                 limit: DISPLAY_LIMIT
             })
-
+        });
+        
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+            let detail = `HTTP ${response.status}`;
+            try {
+                const errorBody = await response.json();
+                if (errorBody?.error) detail = errorBody.error;
+            } catch {}
+            throw new Error(detail);
         }
-
         const data = await response.json();
         if (thisSearch !== searchCounter) return;
 
