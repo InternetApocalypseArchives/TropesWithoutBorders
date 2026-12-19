@@ -586,12 +586,35 @@ details.saved-search-controls > summary {
 
 .search-filters {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
+    flex-direction: column;
+    gap: 0.5rem;
     margin-bottom: 0.75rem;
 }
 
-.filter-range { border: 0; padding: 0; margin: 0; display: flex; gap: 0.5rem; align-items: center; }
-.filter-range legend { float: left; padding: 0; margin-right: 0.5rem; }
-.filter-range input[type="number"] { width: 7rem; }
+.filter-range {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.filter-range legend {
+    float: left;
+    padding: 0;
+    margin-right: 0.5rem;
+    min-width: 6.5rem;
+}
+
+.filter-range input[type="number"] {
+    width: 7rem;
+}
+
+.filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+}
