@@ -13,6 +13,12 @@ const ALLOWED_ORIGINS = new Set([
 
 const VALID_TYPES = new Set(["all", "any", "exact", "not"]);
 
+// Publisher dropdown values sent by the page -> text found in stories.url / stories.publisher
+const PUBLISHER_HOSTS = {
+    ao3:   "archiveofourown.org",
+    ffnet: "fanfiction.net"
+};
+
 // true  = "war" also finds "warning" (matches the start of words)
 // false = whole words only
 const PREFIX_MATCH = true;
@@ -57,7 +63,7 @@ function buildWhere(rules) {
 
     if (!positives.length && !negatives.length) return null;
 
-    let where = "1";
+    let where = "s.hidden = 0";
     const params = [];
 
     // All positive rules are combined into one FTS query.
@@ -72,6 +78,20 @@ function buildWhere(rules) {
         params.push(phrase);
     }
 
+function buildWhere(rules, filters) {
+        // Optional filters from the page.
+    if (filters.excludeCrossovers) {
+        where += " AND s.fandom_count <= 1";
+    }
+
+    const host = PUBLISHER_HOSTS[filters.publisher];
+    if (host) {
+        where += " AND (s.publisher LIKE ? OR s.url LIKE ?)";
+        params.push(`%${host}%`, `%${host}%`);
+    }
+
+    return { where, params };
+    
     return { where, params };
 }
 
@@ -87,7 +107,13 @@ async function handleSearch(request, env) {
         .filter(r => r && VALID_TYPES.has(r.type) && typeof r.query === "string")
         .slice(0, MAX_RULES);
 
-    const built = buildWhere(rules);
+    const filters = {
+        excludeCrossovers: body.excludeCrossovers === true,
+        publisher: typeof body.publisher === "string" ? body.publisher : "all"
+    };
+
+    const built = buildWhere(rules, filters);
+    
     if (!built) return Response.json({ total: 0, books: [] });
 
     const limit = Math.min(Math.max(parseInt(body.limit) || 50, 1), MAX_LIMIT);
