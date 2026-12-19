@@ -120,19 +120,11 @@ const filterRow = document.createElement("div");
 filterRow.className = "search-filters";
 
 filterRow.innerHTML = `
-    <label class="filter-crossovers">
-        <input type="checkbox" id="exclude-crossovers">
-        Exclude crossovers
-    </label>
-
-    <label class="filter-publisher">
-        Publisher
-        <select id="publisher-filter">
-            <option value="all">All</option>
-            <option value="ao3">AO3</option>
-            <option value="ffnet">FFnet</option>
-        </select>
-    </label>
+    <fieldset class="filter-range">
+        <legend>Word count</legend>
+        <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
+        <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
+    </fieldset>
 
     <fieldset class="filter-range">
         <legend>Published</legend>
@@ -140,11 +132,21 @@ filterRow.innerHTML = `
         <label>To <input type="date" id="published-to"></label>
     </fieldset>
 
-    <fieldset class="filter-range">
-        <legend>Word count</legend>
-        <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
-        <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
-    </fieldset>
+    <div class="filter-options">
+        <label class="filter-crossovers">
+            <input type="checkbox" id="exclude-crossovers">
+            Exclude crossovers
+        </label>
+
+        <label class="filter-publisher">
+            Publisher
+            <select id="publisher-filter">
+                <option value="all">All</option>
+                <option value="ao3">AO3</option>
+                <option value="ffnet">FFnet</option>
+            </select>
+        </label>
+    </div>
 `;
 
 mainSearchControls.prepend(filterRow);
