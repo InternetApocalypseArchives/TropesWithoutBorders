@@ -39,3 +39,5 @@ fics & I'm warming up to the idea that this index will only include completed fi
 Save search URL capabilities - ugly but done 11/11/2026 // done-done 11/13/2026.
 
 Making new saved search loads a miscellaneous list of results every time for fun browsing/discoverydone 11/11/2026.
+
+November 2026. AO3 is down and it seems like a fantastic time to archive the archive in preparation for the Internet apocalypse, and also to build this search/discovery tool for fanfiction.
