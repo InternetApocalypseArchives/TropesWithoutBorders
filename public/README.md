@@ -1,13 +1,4 @@
 # TropesWithoutBorders
-Search favorite tropes across your ships and/or fandoms at once. An independent fanfiction index.
-
-An independent AO3 discovery project by Internet Apocalypse Archives, aka IA2.lol. IA2.lol celebrates the 
-archiving of born-digital materials in preparation for the internet apocalypse.
-
-November 2026. AO3 is down and it seems like a fantastic time to archive the archive in preparation for 
-the Internet apocalypse, and also to build this search tool for AO3.
-
-https://twb.ia2.lol/
 
 Read more about this project in the about page: https://twb.ia2.lol/about.html
 
