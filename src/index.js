@@ -94,6 +94,13 @@ function buildWhere(rules, filters) {
     }
 
     // Optional filters from the page.
+
+if (Array.isArray(body.contentRatings) && body.contentRatings.length) {
+    const marks = body.contentRatings.map(() => "?").join(",");
+    where.push(`rating IN (${marks})`);
+    params.push(...body.contentRatings);
+}
+    
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
     }
