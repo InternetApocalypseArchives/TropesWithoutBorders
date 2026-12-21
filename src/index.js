@@ -95,10 +95,10 @@ function buildWhere(rules, filters) {
 
     // Optional filters from the page.
 
-if (Array.isArray(body.contentRatings) && body.contentRatings.length) {
-    const marks = body.contentRatings.map(() => "?").join(",");
-    where.push(`rating IN (${marks})`);
-    params.push(...body.contentRatings);
+if (filters.contentRatings.length) {
+    const marks = filters.contentRatings.map(() => "?").join(",");
+    where.push(`books.rating IN (${marks})`);
+    params.push(...filters.contentRatings);
 }
     
     if (filters.excludeCrossovers) {
@@ -142,7 +142,10 @@ async function handleSearch(request, env) {
         publishedFrom: body.publishedFrom,
         publishedTo: body.publishedTo,
         wordsMin: body.wordsMin,
-        wordsMax: body.wordsMax
+        wordsMax: body.wordsMax,
+        contentRatings: Array.isArray(body.contentRatings)
+            ? body.contentRatings.filter(r => typeof r === "string").slice(0, 20)
+            : []
     };   
 
     let built;
