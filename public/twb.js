@@ -132,12 +132,14 @@ filterRow.innerHTML = `
         <label>To <input type="date" id="published-to"></label>
     </fieldset>
 
-    <div class="filter-options">
-        <label class="filter-crossovers">
-            <input type="checkbox" id="exclude-crossovers">
-            Exclude crossovers
-        </label>
+<label class="filter-crossovers">
+    Exclude crossovers
+    <input type="checkbox" id="exclude-crossovers">
+</label>
 
+.filter-crossovers input {
+    margin-left: 0.4em;
+}
         <label class="filter-publisher">
             Publisher
             <select id="publisher-filter">
