@@ -620,3 +620,5 @@ details.saved-search-controls > summary {
     align-items: center;
     font-size: larger;
 }
+
+.filter-crossovers input { margin-left: 0.4em; } 
