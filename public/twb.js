@@ -182,6 +182,60 @@ function restoreFilters(filters) {
 // Keep the main search controls in the search layout.
 searchLayout.append(mainSearchControls);
 
+// Clickable content-rating chips
+const CONTENT_RATINGS = [
+    "NC-17", "R", "PG-13", "PG", "G", "Not Rated",
+    "General Audience", "Teen and Up Audiences",
+    "Mature", "Explicit", "K", "K+", "T", "M"
+];
+
+let lastSearchField = null;
+
+rulesContainer.addEventListener("focusin", event => {
+    if (event.target.classList.contains("search-value")) {
+        lastSearchField = event.target;
+    }
+});
+
+const ratingPanel = document.createElement("div");
+ratingPanel.className = "tag-picker-panel";
+ratingPanel.setAttribute("role", "group");
+ratingPanel.setAttribute("aria-label", "Content ratings");
+ratingPanel.hidden = true;
+
+for (const term of CONTENT_RATINGS) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tag-chip";
+    chip.textContent = term;
+    chip.addEventListener("click", () => insertTag(term));
+    ratingPanel.appendChild(chip);
+}
+
+rulesContainer.after(ratingPanel);
+
+function insertTag(term) {
+    const field =
+        (lastSearchField && lastSearchField.isConnected)
+            ? lastSearchField
+            : rulesContainer.querySelector(".search-value");
+
+    const needsSpace = field.value && !/\s$/.test(field.value);
+    field.value += (needsSpace ? " " : "") + term;
+    field.focus();
+}
+
+function toggleRatingPanel() {
+    ratingPanel.hidden = !ratingPanel.hidden;
+    for (const b of rulesContainer.querySelectorAll(".tag-picker-toggle")) {
+        b.setAttribute("aria-expanded", String(!ratingPanel.hidden));
+    }
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") ratingPanel.hidden = true;
+});
+
 // Put saved searches immediately above the record-count message.
 status.before(savedSearchControls);
 
@@ -441,13 +495,23 @@ function addSearchRule() {
             aria-label="Search text"
         >
 
+        <button type="button" class="tag-picker-toggle"
+            aria-label="Insert content rating tags"
+            aria-expanded="false"
+            title="Content ratings">CR</button>
+
         <button
             type="button"
             class="remove-rule"
             aria-label="Remove this search field"
         >×</button>
     `;
-
+    
+    row.querySelector(".tag-picker-toggle").addEventListener("click", () => {
+        lastSearchField = row.querySelector(".search-value");
+        toggleRatingPanel();
+    });
+    
     row.querySelector(".remove-rule").addEventListener("click", () => {
         // Keep at least one search row.
         if (rulesContainer.children.length > 1) {
