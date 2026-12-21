@@ -620,3 +620,27 @@ details.saved-search-controls > summary {
 }
 
 .filter-crossovers input { margin-left: 0.4em; } 
+
+.tag-picker-toggle {
+    font-size: 0.8em;
+    font-weight: bold;
+    padding: 0.2em 0.5em;
+}
+
+.tag-picker-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0.5em 0;
+    padding: 0.6em;
+    border: 1px solid #999;
+    border-radius: 6px;
+}
+
+.tag-picker-panel[hidden] { display: none; }
+
+.tag-chip {
+    border-radius: 1em;
+    padding: 0.2em 0.8em;
+    cursor: pointer;
+}
