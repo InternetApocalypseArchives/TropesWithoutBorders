@@ -25,13 +25,11 @@ ul {
 h1 {
     max-width: 900px;
     margin: 0 auto 1.5rem;
-    font-size: clamp(1.25rem, 3vw, 1.8rem);
 }
 
 h2 {
     max-width: 900px;
     margin: 0 auto 1.5rem;
-    font-size: clamp(.75rem, 2vw, 1.3rem);
 }
 
 #advanced-search {
