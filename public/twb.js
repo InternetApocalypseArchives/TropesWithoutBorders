@@ -146,6 +146,27 @@ filterRow.innerHTML = `
             </select>
         </label>
     </div>
+
+    <details class="filter-ratings" id="content-rating-filter">
+        <summary id="content-rating-summary">Content Rating</summary>
+        <fieldset>
+            <legend class="visually-hidden">Content Rating</legend>
+            <label><input type="checkbox" name="content-rating" value="General Audiences"> General Audiences</label>
+            <label><input type="checkbox" name="content-rating" value="Teen and Up Audiences"> Teen and Up Audiences</label>
+            <label><input type="checkbox" name="content-rating" value="Mature"> Mature</label>
+            <label><input type="checkbox" name="content-rating" value="Explicit"> Explicit</label>
+            <label><input type="checkbox" name="content-rating" value="Not Rated"> Not Rated</label>
+            <label><input type="checkbox" name="content-rating" value="K"> K</label>
+            <label><input type="checkbox" name="content-rating" value="K+"> K+</label>
+            <label><input type="checkbox" name="content-rating" value="T"> T</label>
+            <label><input type="checkbox" name="content-rating" value="M"> M</label>
+            <label><input type="checkbox" name="content-rating" value="G"> G</label>
+            <label><input type="checkbox" name="content-rating" value="PG"> PG</label>
+            <label><input type="checkbox" name="content-rating" value="PG-13"> PG-13</label>
+            <label><input type="checkbox" name="content-rating" value="R"> R</label>
+            <label><input type="checkbox" name="content-rating" value="NC-17"> NC-17</label>
+        </fieldset>
+    </details>
 `;
 
 mainSearchControls.prepend(filterRow);
@@ -156,6 +177,14 @@ const publishedFromInput = filterRow.querySelector("#published-from");
 const publishedToInput = filterRow.querySelector("#published-to");
 const wordsMinInput = filterRow.querySelector("#words-min");
 const wordsMaxInput = filterRow.querySelector("#words-max");
+const ratingBoxes = [...filterRow.querySelectorAll('input[name="content-rating"]')];
+const ratingSummary = filterRow.querySelector("#content-rating-summary");
+
+function updateRatingSummary() {
+    const n = ratingBoxes.filter(b => b.checked).length;
+    ratingSummary.textContent = n ? `Content Rating (${n} selected)` : "Content Rating";
+}
+ratingBoxes.forEach(b => b.addEventListener("change", updateRatingSummary));
 
 function getCurrentFilters() {
     return {
@@ -164,7 +193,8 @@ function getCurrentFilters() {
         publishedFrom: publishedFromInput.value,
         publishedTo: publishedToInput.value,
         wordsMin: wordsMinInput.value,
-        wordsMax: wordsMaxInput.value    };
+        wordsMax: wordsMaxInput.value,
+        contentRatings: ratingBoxes.filter(b => b.checked).map(b => b.value),};
 }
 
 function restoreFilters(filters) {
@@ -177,6 +207,9 @@ function restoreFilters(filters) {
     publishedToInput.value = text(filters?.publishedTo);
     wordsMinInput.value = text(filters?.wordsMin);
     wordsMaxInput.value = text(filters?.wordsMax);
+    const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
+    ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
+    updateRatingSummary();
 }
 
 // Keep the main search controls in the search layout.
@@ -623,7 +656,8 @@ async function runSearch() {
                 publishedTo: filters.publishedTo,
                 wordsMin: filters.wordsMin,
                 wordsMax: filters.wordsMax,
-                limit: DISPLAY_LIMIT
+                limit: DISPLAY_LIMIT,
+                contentRatings: filters.contentRatings
             })
         });
         
