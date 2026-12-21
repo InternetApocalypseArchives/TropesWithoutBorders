@@ -644,3 +644,19 @@ details.saved-search-controls > summary {
     padding: 0.2em 0.8em;
     cursor: pointer;
 }
+
+.filter-ratings { margin: 0.5em 0; }
+.filter-ratings summary { cursor: pointer; }
+.filter-ratings fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3em 1em;
+    border: 1px solid #999;
+    padding: 0.5em;
+}
+.visually-hidden {
+    position: absolute;
+    width: 1px; height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
