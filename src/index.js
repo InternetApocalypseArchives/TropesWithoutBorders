@@ -95,11 +95,11 @@ function buildWhere(rules, filters) {
 
     // Optional filters from the page.
 
-if (filters.contentRatings.length) {
-    const marks = filters.contentRatings.map(() => "?").join(",");
-    where.push(`books.rating IN (${marks})`);
-    params.push(...filters.contentRatings);
-}
+    if (filters.contentRatings.length) {
+        const marks = filters.contentRatings.map(() => "?").join(",");
+        where += ` AND s.rating IN (${marks})`;
+        params.push(...filters.contentRatings);
+    }
     
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
