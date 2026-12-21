@@ -660,3 +660,15 @@ details.saved-search-controls > summary {
     overflow: hidden;
     clip: rect(0 0 0 0);
 }
+
+.filter-languages { margin: 0.5em 0; }
+.filter-languages summary { cursor: pointer; }
+.filter-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    max-height: 14em;
+    overflow-y: auto;
+    border: 1px solid #999;
+    padding: 0.5em;
+}
