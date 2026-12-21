@@ -137,7 +137,11 @@ filterRow.innerHTML = `
     <input type="checkbox" id="exclude-crossovers">
 </label>
 
-
+    <details class="filter-languages" id="language-filter">
+        <summary id="language-summary">Language</summary>
+        <div id="language-options" class="filter-options-list">Loading languages…</div>
+    </details>
+    
         <label class="filter-publisher">
             Publisher
             <select id="publisher-filter">
@@ -186,8 +190,67 @@ function updateRatingSummary() {
 }
 ratingBoxes.forEach(b => b.addEventListener("change", updateRatingSummary));
 
+const languageSummary = filterRow.querySelector("#language-summary");
+const languageOptions = filterRow.querySelector("#language-options");
+let selectedLanguages = new Set();
+
+function updateLanguageSummary() {
+    const n = selectedLanguages.size;
+    languageSummary.textContent = n ? `Language (${n} selected)` : "Language";
+}
+
+function syncLanguageBoxes() {
+    languageOptions.querySelectorAll("input").forEach(box => {
+        box.checked = selectedLanguages.has(box.value);
+    });
+    updateLanguageSummary();
+}
+
+languageOptions.addEventListener("change", event => {
+    const box = event.target;
+    if (!box.matches("input")) return;
+    if (box.checked) selectedLanguages.add(box.value);
+    else selectedLanguages.delete(box.value);
+    updateLanguageSummary();
+});
+
+function languageLabel(value) {
+    try {
+        return new Intl.DisplayNames(["en"], { type: "language" }).of(value) || value;
+    } catch {
+        return value;
+    }
+}
+
+async function loadLanguages() {
+    try {
+        const response = await fetch(`${API_BASE}/api/languages`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+
+        const items = data.languages
+            .map(l => ({ value: l.name, label: languageLabel(l.name), n: l.n }))
+            .sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" }));
+
+        languageOptions.replaceChildren();
+        for (const item of items) {
+            const label = document.createElement("label");
+            const box = document.createElement("input");
+            box.type = "checkbox";
+            box.value = item.value;
+            label.append(box, ` ${item.label} (${item.n.toLocaleString()})`);
+            languageOptions.appendChild(label);
+        }
+        syncLanguageBoxes();
+    } catch (error) {
+        console.warn("Could not load languages:", error);
+        languageOptions.textContent = "Languages could not be loaded.";
+    }
+}
+
 function getCurrentFilters() {
     return {
+        languages: [...selectedLanguages],
         excludeCrossovers: excludeCrossoversBox.checked,
         publisher: publisherSelect.value, 
         publishedFrom: publishedFromInput.value,
@@ -210,6 +273,13 @@ function restoreFilters(filters) {
     const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
     ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
     updateRatingSummary();
+
+    selectedLanguages = new Set(
+        Array.isArray(filters?.languages)
+            ? filters.languages.filter(v => typeof v === "string")
+            : []
+    );
+    syncLanguageBoxes();
 }
 
 // Keep the main search controls in the search layout.
@@ -657,7 +727,8 @@ async function runSearch() {
                 wordsMin: filters.wordsMin,
                 wordsMax: filters.wordsMax,
                 limit: DISPLAY_LIMIT,
-                contentRatings: filters.contentRatings
+                contentRatings: filters.contentRatings,
+                languages: filters.languages
             })
         });
         
@@ -1003,5 +1074,6 @@ const lastSearch = validateRules(
 );
 
 restoreFilters(readStoredJSON(FILTERS_KEY, null));
+loadLanguages();
 restoreRules(lastSearch);
 loadBooks();
