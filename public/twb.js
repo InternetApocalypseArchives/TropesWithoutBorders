@@ -137,9 +137,6 @@ filterRow.innerHTML = `
     <input type="checkbox" id="exclude-crossovers">
 </label>
 
-.filter-crossovers input {
-    margin-left: 0.4em;
-}
         <label class="filter-publisher">
             Publisher
             <select id="publisher-filter">
