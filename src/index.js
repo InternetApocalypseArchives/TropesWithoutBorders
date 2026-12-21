@@ -100,6 +100,12 @@ function buildWhere(rules, filters) {
         where += ` AND s.rating IN (${marks})`;
         params.push(...filters.contentRatings);
     }
+
+    if (filters.languages.length) {
+        const marks = filters.languages.map(() => "?").join(",");
+        where += ` AND s.language IN (${marks})`;
+        params.push(...filters.languages);
+    }
     
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
@@ -145,6 +151,9 @@ async function handleSearch(request, env) {
         wordsMax: body.wordsMax,
         contentRatings: Array.isArray(body.contentRatings)
             ? body.contentRatings.filter(r => typeof r === "string").slice(0, 20)
+            : [],
+        languages: Array.isArray(body.languages)
+            ? body.languages.filter(r => typeof r === "string").slice(0, 30)
             : []
     };   
 
@@ -207,6 +216,20 @@ async function handleSearch(request, env) {
     return Response.json({ total: countResult.results[0].n, books });
 }
 
+async function handleLanguages(env) {
+    const { results } = await env.DB.prepare(
+        `SELECT language AS name, COUNT(*) AS n
+         FROM stories
+         WHERE hidden = 0 AND language IS NOT NULL AND TRIM(language) <> ''
+         GROUP BY language
+         ORDER BY language COLLATE NOCASE`
+    ).all();
+
+    const response = Response.json({ languages: results });
+    response.headers.set("Cache-Control", "public, max-age=3600");
+    return response;
+}
+
 function withCors(request, response) {
     const origin = request.headers.get("Origin");
     if (origin && ALLOWED_ORIGINS.has(origin)) {
@@ -220,6 +243,18 @@ export default {
     async fetch(request, env) {
         const url = new URL(request.url);
 
+                if (url.pathname === "/api/languages" && request.method === "GET") {
+            try {
+                return withCors(request, await handleLanguages(env));
+            } catch (error) {
+                console.error(error);
+                return withCors(
+                    request,
+                    Response.json({ error: "Could not load languages" }, { status: 500 })
+                );
+            }
+        }
+        
         if (url.pathname === "/api/search") {
             // Browsers send an OPTIONS "preflight" before cross-site POSTs.
             if (request.method === "OPTIONS") {
