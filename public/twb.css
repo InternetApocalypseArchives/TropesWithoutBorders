@@ -52,7 +52,6 @@ h2 {
 
 .rule-label {
     color: black;
-    font-size: larger;
 }
 
 .search-type,
@@ -173,7 +172,6 @@ button {
 
     .rule-label {
         grid-column: 1 / -1;
-        font-size: larger;
     }
 
     .search-type {
@@ -589,6 +587,7 @@ details.saved-search-controls > summary {
     flex-direction: column;
     gap: 0.5rem;
     margin-bottom: 0.75rem;
+    font-size: larger;
 }
 
 .filter-range {
@@ -606,7 +605,6 @@ details.saved-search-controls > summary {
     padding: 0;
     margin-right: 0.5rem;
     min-width: 6.5rem;
-    font-size: larger;
 }
 
 .filter-range input[type="number"] {
@@ -618,7 +616,6 @@ details.saved-search-controls > summary {
     flex-wrap: wrap;
     gap: 1rem;
     align-items: center;
-    font-size: larger;
 }
 
 .filter-crossovers input { margin-left: 0.4em; } 
