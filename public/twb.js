@@ -137,6 +137,7 @@ filterRow.innerHTML = `
     <input type="checkbox" id="exclude-crossovers">
 </label>
 
+
         <label class="filter-publisher">
             Publisher
             <select id="publisher-filter">
@@ -145,7 +146,6 @@ filterRow.innerHTML = `
                 <option value="ffnet">FFnet</option>
             </select>
         </label>
-    </div>
 
     <details class="filter-ratings" id="content-rating-filter">
         <summary id="content-rating-summary">Content Rating</summary>
@@ -194,7 +194,7 @@ function getCurrentFilters() {
         publishedTo: publishedToInput.value,
         wordsMin: wordsMinInput.value,
         wordsMax: wordsMaxInput.value,
-        contentRatings: ratingBoxes.filter(b => b.checked).map(b => b.value),};
+        contentRatings: ratingBoxes.filter(b => b.checked).map(b => b.value)};
 }
 
 function restoreFilters(filters) {
@@ -218,7 +218,7 @@ searchLayout.append(mainSearchControls);
 // Clickable content-rating chips
 const CONTENT_RATINGS = [
     "NC-17", "R", "PG-13", "PG", "G", "Not Rated",
-    "General Audience", "Teen and Up Audiences",
+    "General Audiences", "Teen and Up Audiences",
     "Mature", "Explicit", "K", "K+", "T", "M"
 ];
 
