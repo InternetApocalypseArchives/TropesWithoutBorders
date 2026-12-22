@@ -6,6 +6,8 @@ To support this project, consider [contributing to its Patreon](https://www.patr
 
 Changelog:
 
+12/22 Added the archive warnings filter.
+
 12/18 Patreon is now up for anyone who'd like to support this project! I also researched running a
 very slow CloudFlare worker to check for broken links over 18 months, and decided to backburner 
 that endeavor until the entire archive is indexed, around March or April 2027. Same for an 'in libris' button count. In the meantime, if you find a broken link, click "report outdated information." It'll make you sign into github but pls feel free to use a throwaway - something like https://throwaway.io/ or things like this. Added filters: word count, published, exclude crosssovers, and Publisher (FFnet stories won't be up until January or February).
