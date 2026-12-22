@@ -132,10 +132,24 @@ filterRow.innerHTML = `
         <label>To <input type="date" id="published-to"></label>
     </fieldset>
 
+<label class="filter-crossovers">
+    Exclude crossovers
+    <input type="checkbox" id="exclude-crossovers">
+</label>
+
     <details class="filter-languages" id="language-filter">
         <summary id="language-summary">Language</summary>
         <div id="language-options" class="filter-options-list">Loading languages…</div>
     </details>
+    
+        <label class="filter-publisher">
+            Publisher
+            <select id="publisher-filter">
+                <option value="all">All</option>
+                <option value="ao3">AO3</option>
+                <option value="ffnet">FFnet</option>
+            </select>
+        </label>
 
     <details class="filter-ratings" id="content-rating-filter">
         <summary id="content-rating-summary">Content Rating</summary>
@@ -165,21 +179,6 @@ filterRow.innerHTML = `
         </fieldset>
     </details>
 `;
-
-        <label class="filter-publisher">
-            Publisher
-            <select id="publisher-filter">
-                <option value="all">All</option>
-                <option value="ao3">AO3</option>
-                <option value="ffnet">FFnet</option>
-            </select>
-        </label>
-
-<label class="filter-crossovers">
-    Exclude crossovers
-    <input type="checkbox" id="exclude-crossovers">
-</label>
-
 
 // One Any / Include / Exclude menu per warning. Keys must match the Worker.
 const WARNING_FILTERS = {
