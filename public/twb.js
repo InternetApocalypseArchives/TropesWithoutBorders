@@ -137,6 +137,11 @@ filterRow.innerHTML = `
     <input type="checkbox" id="exclude-crossovers">
 </label>
 
+<label class="filter-crossovers">
+    OTP: True
+    <input type="checkbox" id="only-searched-ship">
+</label>
+
     <details class="filter-languages" id="language-filter">
         <summary id="language-summary">Language</summary>
         <div id="language-options" class="filter-options-list">Loading languages…</div>
@@ -171,54 +176,12 @@ filterRow.innerHTML = `
             <label><input type="checkbox" name="content-rating" value="NC-17"> NC-17</label>
         </fieldset>
     </details>
-
-    <details class="filter-ratings filter-warnings">
-        <summary id="warning-summary">Archive Warnings</summary>
-        <fieldset id="warning-options">
-            <legend class="visually-hidden">Archive Warnings</legend>
-        </fieldset>
-    </details>
 `;
-
-// One Any / Include / Exclude menu per warning. Keys must match the Worker.
-const WARNING_FILTERS = {
-    cntw:     "Creator chose not to use archive warnings",
-    none:     "No archive warnings apply",
-    violence: "Graphic depictions of violence",
-    death:    "Major character death",
-    noncon:   "Rape/Non-Con",
-    underage: "Underage sex"
-};
-
-const warningSummary = filterRow.querySelector("#warning-summary");
-
-const warningSelects = Object.entries(WARNING_FILTERS).map(([key, text]) => {
-    const label = document.createElement("label");
-    const select = document.createElement("select");
-    select.dataset.warning = key;
-    select.add(new Option("Any", ""));
-    select.add(new Option("Include", "include"));
-    select.add(new Option("Exclude", "exclude"));
-    select.addEventListener("change", updateWarningSummary);
-    label.append(select, ` ${text}`);
-    filterRow.querySelector("#warning-options").appendChild(label);
-    return select;
-});
-
-function updateWarningSummary() {
-    const n = warningSelects.filter(s => s.value).length;
-    warningSummary.textContent = n ? `Archive Warnings (${n} selected)` : "Archive Warnings";
-}
-
-function getWarningFilters() {
-    return Object.fromEntries(warningSelects
-        .filter(s => s.value)
-        .map(s => [s.dataset.warning, s.value]));
-}
 
 mainSearchControls.prepend(filterRow);
 
 const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
+const onlySearchedShipBox = filterRow.querySelector("#only-searched-ship");
 const publisherSelect = filterRow.querySelector("#publisher-filter");
 const publishedFromInput = filterRow.querySelector("#published-from");
 const publishedToInput = filterRow.querySelector("#published-to");
@@ -294,8 +257,8 @@ async function loadLanguages() {
 function getCurrentFilters() {
     return {
         languages: [...selectedLanguages],
-        warnings: getWarningFilters(),
         excludeCrossovers: excludeCrossoversBox.checked,
+        onlySearchedShip: onlySearchedShipBox.checked,
         publisher: publisherSelect.value, 
         publishedFrom: publishedFromInput.value,
         publishedTo: publishedToInput.value,
@@ -307,6 +270,7 @@ function getCurrentFilters() {
 function restoreFilters(filters) {
     const text = v => (typeof v === "string" ? v : "");
     excludeCrossoversBox.checked = filters?.excludeCrossovers === true;
+    onlySearchedShipBox.checked = filters?.onlySearchedShip === true;
     publisherSelect.value = VALID_PUBLISHERS.has(filters?.publisher)
         ? filters.publisher
         : "all";
@@ -317,12 +281,6 @@ function restoreFilters(filters) {
     const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
     ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
     updateRatingSummary();
-
-    warningSelects.forEach(s => {
-        const mode = filters?.warnings?.[s.dataset.warning];
-        s.value = mode === "include" || mode === "exclude" ? mode : "";
-    });
-    updateWarningSummary();
 
     selectedLanguages = new Set(
         Array.isArray(filters?.languages)
@@ -648,13 +606,23 @@ function addSearchRule() {
             aria-label="Search text"
         >
 
+        <button type="button" class="tag-picker-toggle"
+            aria-label="Insert content rating tags"
+            aria-expanded="false"
+            title="Content ratings">CR</button>
+
         <button
             type="button"
             class="remove-rule"
             aria-label="Remove this search field"
         >×</button>
     `;
-        
+    
+    row.querySelector(".tag-picker-toggle").addEventListener("click", () => {
+        lastSearchField = row.querySelector(".search-value");
+        toggleRatingPanel();
+    });
+    
     row.querySelector(".remove-rule").addEventListener("click", () => {
         // Keep at least one search row.
         if (rulesContainer.children.length > 1) {
@@ -761,6 +729,7 @@ async function runSearch() {
     body: JSON.stringify({
                 rules: currentRules,
                 excludeCrossovers: filters.excludeCrossovers,
+                onlySearchedShip: filters.onlySearchedShip,
                 publisher: filters.publisher,
                 publishedFrom: filters.publishedFrom,
                 publishedTo: filters.publishedTo,
@@ -768,8 +737,7 @@ async function runSearch() {
                 wordsMax: filters.wordsMax,
                 limit: DISPLAY_LIMIT,
                 contentRatings: filters.contentRatings,
-                languages: filters.languages,
-                warnings: filters.warnings
+                languages: filters.languages
             })
         });
         
