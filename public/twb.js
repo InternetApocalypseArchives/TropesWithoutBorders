@@ -606,23 +606,13 @@ function addSearchRule() {
             aria-label="Search text"
         >
 
-        <button type="button" class="tag-picker-toggle"
-            aria-label="Insert content rating tags"
-            aria-expanded="false"
-            title="Content ratings">CR</button>
-
         <button
             type="button"
             class="remove-rule"
             aria-label="Remove this search field"
         >×</button>
     `;
-    
-    row.querySelector(".tag-picker-toggle").addEventListener("click", () => {
-        lastSearchField = row.querySelector(".search-value");
-        toggleRatingPanel();
-    });
-    
+        
     row.querySelector(".remove-rule").addEventListener("click", () => {
         // Keep at least one search row.
         if (rulesContainer.children.length > 1) {
