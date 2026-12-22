@@ -654,12 +654,7 @@ function addSearchRule() {
             aria-label="Remove this search field"
         >×</button>
     `;
-    
-    row.querySelector(".tag-picker-toggle").addEventListener("click", () => {
-        lastSearchField = row.querySelector(".search-value");
-        toggleRatingPanel();
-    });
-    
+        
     row.querySelector(".remove-rule").addEventListener("click", () => {
         // Keep at least one search row.
         if (rulesContainer.children.length > 1) {
