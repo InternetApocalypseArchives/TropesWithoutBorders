@@ -648,11 +648,6 @@ function addSearchRule() {
             aria-label="Search text"
         >
 
-/*       <button type="button" class="tag-picker-toggle"
-            aria-label="Insert content rating tags"
-            aria-expanded="false"
-            title="Content ratings">CR</button>
-*/
         <button
             type="button"
             class="remove-rule"
