@@ -171,7 +171,50 @@ filterRow.innerHTML = `
             <label><input type="checkbox" name="content-rating" value="NC-17"> NC-17</label>
         </fieldset>
     </details>
+
+    <details class="filter-ratings filter-warnings">
+        <summary id="warning-summary">Archive Warnings</summary>
+        <fieldset id="warning-options">
+            <legend class="visually-hidden">Archive Warnings</legend>
+        </fieldset>
+    </details>
 `;
+
+// One Any / Include / Exclude menu per warning. Keys must match the Worker.
+const WARNING_FILTERS = {
+    cntw:     "Creator chose not to use archive warnings",
+    none:     "No archive warnings apply",
+    violence: "Graphic depictions of violence",
+    death:    "Major character death",
+    noncon:   "Rape/Non-Con",
+    underage: "Underage sex"
+};
+
+const warningSummary = filterRow.querySelector("#warning-summary");
+
+const warningSelects = Object.entries(WARNING_FILTERS).map(([key, text]) => {
+    const label = document.createElement("label");
+    const select = document.createElement("select");
+    select.dataset.warning = key;
+    select.add(new Option("Any", ""));
+    select.add(new Option("Include", "include"));
+    select.add(new Option("Exclude", "exclude"));
+    select.addEventListener("change", updateWarningSummary);
+    label.append(select, ` ${text}`);
+    filterRow.querySelector("#warning-options").appendChild(label);
+    return select;
+});
+
+function updateWarningSummary() {
+    const n = warningSelects.filter(s => s.value).length;
+    warningSummary.textContent = n ? `Archive Warnings (${n} selected)` : "Archive Warnings";
+}
+
+function getWarningFilters() {
+    return Object.fromEntries(warningSelects
+        .filter(s => s.value)
+        .map(s => [s.dataset.warning, s.value]));
+}
 
 mainSearchControls.prepend(filterRow);
 
@@ -251,6 +294,7 @@ async function loadLanguages() {
 function getCurrentFilters() {
     return {
         languages: [...selectedLanguages],
+        warnings: getWarningFilters(),
         excludeCrossovers: excludeCrossoversBox.checked,
         publisher: publisherSelect.value, 
         publishedFrom: publishedFromInput.value,
@@ -273,6 +317,12 @@ function restoreFilters(filters) {
     const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
     ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
     updateRatingSummary();
+
+    warningSelects.forEach(s => {
+        const mode = filters?.warnings?.[s.dataset.warning];
+        s.value = mode === "include" || mode === "exclude" ? mode : "";
+    });
+    updateWarningSummary();
 
     selectedLanguages = new Set(
         Array.isArray(filters?.languages)
@@ -728,7 +778,8 @@ async function runSearch() {
                 wordsMax: filters.wordsMax,
                 limit: DISPLAY_LIMIT,
                 contentRatings: filters.contentRatings,
-                languages: filters.languages
+                languages: filters.languages,
+                warnings: filters.warnings
             })
         });
         
