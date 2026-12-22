@@ -19,19 +19,12 @@ const PUBLISHER_HOSTS = {
     ffnet: "fanfiction.net"
 };
 
-// Warning filter keys sent by the page -> names in terms (kind = 'warning'), lowercase
-const WARNINGS = {
-    cntw:     ["creator chose not to use archive warnings", "choose not to use archive warnings"],
-    none:     ["no archive warnings apply"],
-    violence: ["graphic depictions of violence"],
-    death:    ["major character death"],
-    noncon:   ["rape/non-con"],
-    underage: ["underage", "underage sex"]
-};
-
 // true  = "war" also finds "warning" (matches the start of words)
 // false = whole words only
 const PREFIX_MATCH = true;
+
+// Value of terms.kind used for relationships.
+const SHIP_KIND = "ship";
 
 // Wrap a user word as an FTS5 string so punctuation can't break the query.
 const quote = word => `"${word.replace(/"/g, '""')}"`;
@@ -105,6 +98,19 @@ function buildWhere(rules, filters) {
 
     // Optional filters from the page.
 
+    // "Only the searched ship": the story lists exactly one ship, and
+    // that ship matches at least one of the positive search fields.
+    if (filters.onlySearchedShip) {
+        where += ` AND (SELECT COUNT(*) FROM story_terms st
+                        JOIN terms t ON t.id = st.term_id
+                        WHERE st.story_id = s.id AND t.kind = '${SHIP_KIND}') = 1`;
+
+        if (positives.length) {
+            where += " AND s.id IN (SELECT rowid FROM search WHERE search MATCH ?)";
+            params.push(`ship : (${positives.join(" OR ")})`);
+        }
+    }
+
     if (filters.contentRatings.length) {
         const marks = filters.contentRatings.map(() => "?").join(",");
         where += ` AND s.rating IN (${marks})`;
@@ -117,20 +123,6 @@ function buildWhere(rules, filters) {
         params.push(...filters.languages);
     }
     
-    // Include: the story must have every included warning.
-    // Exclude: the story must have none of the excluded warnings.
-    for (const [key, names] of Object.entries(WARNINGS)) {
-        const mode = filters.warnings[key];
-        if (mode !== "include" && mode !== "exclude") continue;
-
-        const marks = names.map(() => "?").join(",");
-        where += ` AND s.id ${mode === "exclude" ? "NOT IN" : "IN"} (
-            SELECT st.story_id FROM story_terms st
-            JOIN terms t ON t.id = st.term_id
-            WHERE t.kind = 'warning' AND lower(t.name) IN (${marks}))`;
-        params.push(...names);
-    }
-
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
     }
@@ -168,12 +160,12 @@ async function handleSearch(request, env) {
 
       const filters = {
         excludeCrossovers: body.excludeCrossovers === true,
+        onlySearchedShip: body.onlySearchedShip === true,
         publisher: typeof body.publisher === "string" ? body.publisher : "all",
         publishedFrom: body.publishedFrom,
         publishedTo: body.publishedTo,
         wordsMin: body.wordsMin,
         wordsMax: body.wordsMax,
-        warnings: body.warnings && typeof body.warnings === "object" ? body.warnings : {},
         contentRatings: Array.isArray(body.contentRatings)
             ? body.contentRatings.filter(r => typeof r === "string").slice(0, 20)
             : [],
