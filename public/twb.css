@@ -619,7 +619,17 @@ details.saved-search-controls > summary {
     align-items: center;
 }
 
-.filter-crossovers input { margin-left: 0.4em; } 
+.filter-crossovers input { 
+    margin-left: 0.4em;
+ } 
+
+.filter-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 0.75rem 0;
+    font-size: larger;
+}
 
 .tag-picker-toggle {
     font-size: 0.8em;
@@ -651,7 +661,6 @@ details.saved-search-controls > summary {
     display: flex;
     flex-wrap: wrap;
     gap: 0.3em 1em;
-    border: 1px solid #999;
     padding: 0.5em;
 }
 .visually-hidden {
