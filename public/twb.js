@@ -119,27 +119,23 @@ const filterRow = document.createElement("div");
 filterRow.className = "search-filters";
 
 filterRow.innerHTML = `
-    <fieldset class="filter-range">
-        <legend>Word count</legend>
-        <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
-        <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
-    </fieldset>
+    <details class="filter-ratings" id="word-count-filter">
+        <summary id="word-count-summary">Word Count</summary>
+        <fieldset class="filter-range">
+            <legend class="visually-hidden">Word Count</legend>
+            <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
+            <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
+        </fieldset>
+    </details>
 
-    <fieldset class="filter-range">
-        <legend>Published</legend>
-        <label>From <input type="date" id="published-from"></label>
-        <label>To <input type="date" id="published-to"></label>
-    </fieldset>
-
-<label class="filter-crossovers">
-    Exclude crossovers
-    <input type="checkbox" id="exclude-crossovers">
-</label>
-
-<label class="filter-crossovers">
-    OTP: True
-    <input type="checkbox" id="only-searched-ship">
-</label>
+    <details class="filter-ratings" id="published-filter">
+        <summary id="published-summary">Published</summary>
+        <fieldset class="filter-range">
+            <legend class="visually-hidden">Published</legend>
+            <label>From <input type="date" id="published-from"></label>
+            <label>To <input type="date" id="published-to"></label>
+        </fieldset>
+    </details>
 
     <details class="filter-languages" id="language-filter">
         <summary id="language-summary">Language</summary>
@@ -175,12 +171,27 @@ filterRow.innerHTML = `
             <label><input type="checkbox" name="publisher" value="ffnet"> FFnet</label>
         </fieldset>
     </details>
+
+    <div class="filter-toggles">
+        <label class="filter-crossovers">
+            Exclude crossovers
+            <input type="checkbox" id="exclude-crossovers">
+        </label>
+
+        <label class="filter-crossovers">
+            OTP: True
+            <input type="checkbox" id="only-searched-ship">
+        </label>
+    </div>
 `;
 
 mainSearchControls.prepend(filterRow);
 
 const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
 const onlySearchedShipBox = filterRow.querySelector("#only-searched-ship");
+
+// Sit the two checkboxes on their own line: below the dropdowns, above "Search for".
+filterRow.after(filterRow.querySelector(".filter-toggles"));
 const publisherBoxes = [...filterRow.querySelectorAll('input[name="publisher"]')];
 const publisherSummary = filterRow.querySelector("#publisher-summary");
 
@@ -207,6 +218,19 @@ function updateRatingSummary() {
     ratingSummary.textContent = n ? `Content Rating (${n} selected)` : "Content Rating";
 }
 ratingBoxes.forEach(b => b.addEventListener("change", updateRatingSummary));
+
+// Show when a closed Word Count or Published section is still filtering.
+const wordCountSummary = filterRow.querySelector("#word-count-summary");
+const publishedSummary = filterRow.querySelector("#published-summary");
+
+function updateRangeSummaries() {
+    wordCountSummary.textContent =
+        wordsMinInput.value || wordsMaxInput.value ? "Word Count (set)" : "Word Count";
+    publishedSummary.textContent =
+        publishedFromInput.value || publishedToInput.value ? "Published (set)" : "Published";
+}
+[wordsMinInput, wordsMaxInput, publishedFromInput, publishedToInput]
+    .forEach(input => input.addEventListener("input", updateRangeSummaries));
 
 const languageSummary = filterRow.querySelector("#language-summary");
 const languageOptions = filterRow.querySelector("#language-options");
@@ -289,6 +313,7 @@ function restoreFilters(filters) {
     publishedToInput.value = text(filters?.publishedTo);
     wordsMinInput.value = text(filters?.wordsMin);
     wordsMaxInput.value = text(filters?.wordsMax);
+    updateRangeSummaries();
     const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
     ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
     updateRatingSummary();
