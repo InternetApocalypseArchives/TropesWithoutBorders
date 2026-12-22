@@ -19,6 +19,16 @@ const PUBLISHER_HOSTS = {
     ffnet: "fanfiction.net"
 };
 
+// Warning filter keys sent by the page -> names in terms (kind = 'warning'), lowercase
+const WARNINGS = {
+    cntw:     ["creator chose not to use archive warnings", "choose not to use archive warnings"],
+    none:     ["no archive warnings apply"],
+    violence: ["graphic depictions of violence"],
+    death:    ["major character death"],
+    noncon:   ["rape/non-con"],
+    underage: ["underage", "underage sex"]
+};
+
 // true  = "war" also finds "warning" (matches the start of words)
 // false = whole words only
 const PREFIX_MATCH = true;
@@ -107,6 +117,20 @@ function buildWhere(rules, filters) {
         params.push(...filters.languages);
     }
     
+    // Include: the story must have every included warning.
+    // Exclude: the story must have none of the excluded warnings.
+    for (const [key, names] of Object.entries(WARNINGS)) {
+        const mode = filters.warnings[key];
+        if (mode !== "include" && mode !== "exclude") continue;
+
+        const marks = names.map(() => "?").join(",");
+        where += ` AND s.id ${mode === "exclude" ? "NOT IN" : "IN"} (
+            SELECT st.story_id FROM story_terms st
+            JOIN terms t ON t.id = st.term_id
+            WHERE t.kind = 'warning' AND lower(t.name) IN (${marks}))`;
+        params.push(...names);
+    }
+
     if (filters.excludeCrossovers) {
         where += " AND s.fandom_count <= 1";
     }
@@ -149,6 +173,7 @@ async function handleSearch(request, env) {
         publishedTo: body.publishedTo,
         wordsMin: body.wordsMin,
         wordsMax: body.wordsMax,
+        warnings: body.warnings && typeof body.warnings === "object" ? body.warnings : {},
         contentRatings: Array.isArray(body.contentRatings)
             ? body.contentRatings.filter(r => typeof r === "string").slice(0, 20)
             : [],
