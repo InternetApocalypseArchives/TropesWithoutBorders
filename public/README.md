@@ -6,6 +6,8 @@ To support this project, consider [contributing to its Patreon](https://www.patr
 
 Changelog:
 
+12/23 All the filters I wanted are now in place on the website! Woohoo!
+
 12/22 Added the archive warnings filter.
 
 12/18 Patreon is now up for anyone who'd like to support this project! I also researched running a
