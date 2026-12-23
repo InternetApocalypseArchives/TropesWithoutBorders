@@ -114,34 +114,48 @@ mainSearchControls.append(rulesContainer, searchActions);
 
 // Filters that apply to the whole search (above the rule fields).
 const FILTERS_KEY = STORAGE_PREFIX + "filters";
+const VALID_PUBLISHERS = new Set(["all", "ao3", "ffnet"]);
 
 const filterRow = document.createElement("div");
 filterRow.className = "search-filters";
 
 filterRow.innerHTML = `
-    <details class="filter-ratings" id="word-count-filter">
-        <summary id="word-count-summary">Word Count</summary>
-        <fieldset class="filter-range">
-            <legend class="visually-hidden">Word Count</legend>
-            <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
-            <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
-        </fieldset>
-    </details>
+    <fieldset class="filter-range">
+        <legend>Word count</legend>
+        <label>Min <input type="number" id="words-min" min="0" step="1" placeholder="e.g. 10000"></label>
+        <label>Max <input type="number" id="words-max" min="0" step="1" placeholder="e.g. 15000"></label>
+    </fieldset>
 
-    <details class="filter-ratings" id="published-filter">
-        <summary id="published-summary">Published</summary>
-        <fieldset class="filter-range">
-            <legend class="visually-hidden">Published</legend>
-            <label>From <input type="date" id="published-from"></label>
-            <label>To <input type="date" id="published-to"></label>
-        </fieldset>
-    </details>
+    <fieldset class="filter-range">
+        <legend>Published</legend>
+        <label>From <input type="date" id="published-from"></label>
+        <label>To <input type="date" id="published-to"></label>
+    </fieldset>
+
+<label class="filter-crossovers">
+    Exclude crossovers
+    <input type="checkbox" id="exclude-crossovers">
+</label>
+
+<label class="filter-crossovers">
+    OTP: True
+    <input type="checkbox" id="only-searched-ship">
+</label>
 
     <details class="filter-languages" id="language-filter">
         <summary id="language-summary">Language</summary>
         <div id="language-options" class="filter-options-list">Loading languages…</div>
     </details>
     
+        <label class="filter-publisher">
+            Publisher
+            <select id="publisher-filter">
+                <option value="all">All</option>
+                <option value="ao3">AO3</option>
+                <option value="ffnet">FFnet</option>
+            </select>
+        </label>
+
     <details class="filter-ratings" id="content-rating-filter">
         <summary id="content-rating-summary">Content Rating</summary>
         <fieldset>
@@ -162,50 +176,13 @@ filterRow.innerHTML = `
             <label><input type="checkbox" name="content-rating" value="NC-17"> NC-17</label>
         </fieldset>
     </details>
-
-    <details class="filter-ratings" id="publisher-filter">
-        <summary id="publisher-summary">Publisher</summary>
-        <fieldset>
-            <legend class="visually-hidden">Publisher</legend>
-            <label><input type="checkbox" name="publisher" value="ao3"> AO3</label>
-            <label><input type="checkbox" name="publisher" value="ffnet"> FFnet</label>
-        </fieldset>
-    </details>
-
-    <div class="filter-toggles">
-        <label class="filter-crossovers">
-            Exclude crossovers
-            <input type="checkbox" id="exclude-crossovers">
-        </label>
-
-        <label class="filter-crossovers">
-            OTP: True
-            <input type="checkbox" id="only-searched-ship">
-        </label>
-    </div>
 `;
 
 mainSearchControls.prepend(filterRow);
 
 const excludeCrossoversBox = filterRow.querySelector("#exclude-crossovers");
 const onlySearchedShipBox = filterRow.querySelector("#only-searched-ship");
-
-// Sit the two checkboxes on their own line: below the dropdowns, above "Search for".
-filterRow.after(filterRow.querySelector(".filter-toggles"));
-const publisherBoxes = [...filterRow.querySelectorAll('input[name="publisher"]')];
-const publisherSummary = filterRow.querySelector("#publisher-summary");
-
-function updatePublisherSummary() {
-    const n = publisherBoxes.filter(b => b.checked).length;
-    publisherSummary.textContent = n ? `Publisher (${n} selected)` : "Publisher";
-}
-publisherBoxes.forEach(b => b.addEventListener("change", updatePublisherSummary));
-
-// The API takes one value. None or both checked means "all".
-function selectedPublisher() {
-    const checked = publisherBoxes.filter(b => b.checked);
-    return checked.length === 1 ? checked[0].value : "all";
-}
+const publisherSelect = filterRow.querySelector("#publisher-filter");
 const publishedFromInput = filterRow.querySelector("#published-from");
 const publishedToInput = filterRow.querySelector("#published-to");
 const wordsMinInput = filterRow.querySelector("#words-min");
@@ -218,19 +195,6 @@ function updateRatingSummary() {
     ratingSummary.textContent = n ? `Content Rating (${n} selected)` : "Content Rating";
 }
 ratingBoxes.forEach(b => b.addEventListener("change", updateRatingSummary));
-
-// Show when a closed Word Count or Published section is still filtering.
-const wordCountSummary = filterRow.querySelector("#word-count-summary");
-const publishedSummary = filterRow.querySelector("#published-summary");
-
-function updateRangeSummaries() {
-    wordCountSummary.textContent =
-        wordsMinInput.value || wordsMaxInput.value ? "Word Count (set)" : "Word Count";
-    publishedSummary.textContent =
-        publishedFromInput.value || publishedToInput.value ? "Published (set)" : "Published";
-}
-[wordsMinInput, wordsMaxInput, publishedFromInput, publishedToInput]
-    .forEach(input => input.addEventListener("input", updateRangeSummaries));
 
 const languageSummary = filterRow.querySelector("#language-summary");
 const languageOptions = filterRow.querySelector("#language-options");
@@ -295,7 +259,7 @@ function getCurrentFilters() {
         languages: [...selectedLanguages],
         excludeCrossovers: excludeCrossoversBox.checked,
         onlySearchedShip: onlySearchedShipBox.checked,
-        publisher: selectedPublisher(),
+        publisher: publisherSelect.value, 
         publishedFrom: publishedFromInput.value,
         publishedTo: publishedToInput.value,
         wordsMin: wordsMinInput.value,
@@ -307,13 +271,13 @@ function restoreFilters(filters) {
     const text = v => (typeof v === "string" ? v : "");
     excludeCrossoversBox.checked = filters?.excludeCrossovers === true;
     onlySearchedShipBox.checked = filters?.onlySearchedShip === true;
-    publisherBoxes.forEach(b => { b.checked = b.value === filters?.publisher; });
-    updatePublisherSummary();
+    publisherSelect.value = VALID_PUBLISHERS.has(filters?.publisher)
+        ? filters.publisher
+        : "all";
     publishedFromInput.value = text(filters?.publishedFrom);
     publishedToInput.value = text(filters?.publishedTo);
     wordsMinInput.value = text(filters?.wordsMin);
     wordsMaxInput.value = text(filters?.wordsMax);
-    updateRangeSummaries();
     const saved = Array.isArray(filters?.contentRatings) ? filters.contentRatings : [];
     ratingBoxes.forEach(b => { b.checked = saved.includes(b.value); });
     updateRatingSummary();
@@ -328,6 +292,60 @@ function restoreFilters(filters) {
 
 // Keep the main search controls in the search layout.
 searchLayout.append(mainSearchControls);
+
+// Clickable content-rating chips
+const CONTENT_RATINGS = [
+    "NC-17", "R", "PG-13", "PG", "G", "Not Rated",
+    "General Audiences", "Teen and Up Audiences",
+    "Mature", "Explicit", "K", "K+", "T", "M"
+];
+
+let lastSearchField = null;
+
+rulesContainer.addEventListener("focusin", event => {
+    if (event.target.classList.contains("search-value")) {
+        lastSearchField = event.target;
+    }
+});
+
+const ratingPanel = document.createElement("div");
+ratingPanel.className = "tag-picker-panel";
+ratingPanel.setAttribute("role", "group");
+ratingPanel.setAttribute("aria-label", "Content ratings");
+ratingPanel.hidden = true;
+
+for (const term of CONTENT_RATINGS) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tag-chip";
+    chip.textContent = term;
+    chip.addEventListener("click", () => insertTag(term));
+    ratingPanel.appendChild(chip);
+}
+
+rulesContainer.after(ratingPanel);
+
+function insertTag(term) {
+    const field =
+        (lastSearchField && lastSearchField.isConnected)
+            ? lastSearchField
+            : rulesContainer.querySelector(".search-value");
+
+    const needsSpace = field.value && !/\s$/.test(field.value);
+    field.value += (needsSpace ? " " : "") + term;
+    field.focus();
+}
+
+function toggleRatingPanel() {
+    ratingPanel.hidden = !ratingPanel.hidden;
+    for (const b of rulesContainer.querySelectorAll(".tag-picker-toggle")) {
+        b.setAttribute("aria-expanded", String(!ratingPanel.hidden));
+    }
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") ratingPanel.hidden = true;
+});
 
 // Put saved searches immediately above the record-count message.
 status.before(savedSearchControls);
@@ -594,7 +612,7 @@ function addSearchRule() {
             aria-label="Remove this search field"
         >×</button>
     `;
-    
+        
     row.querySelector(".remove-rule").addEventListener("click", () => {
         // Keep at least one search row.
         if (rulesContainer.children.length > 1) {
