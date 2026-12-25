@@ -1,6 +1,7 @@
 name = "twbworks"
 main = "src/index.js"
 compatibility_date = "2026-12-17"
+preview_urls = true
 
 [assets]
 directory = "./public"
@@ -9,6 +10,13 @@ directory = "./public"
 binding = "DB"
 database_name = "twb-catalog"
 database_id = "dc02bf32-2119-4d1e-a1a5-ed9d240a9975"
+
+[previews]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "fics-test"
+database_id = "f4e97995-d706-4046-b619-55ce1aadb79b"
 
 [[routes]]
 pattern = "twb.ia2.lol"
